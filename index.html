@@ -2,15 +2,26 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>応用化学デジタル教材ハブ</title>
+<title>物理化学の立体モデル</title>
+<script>
+/* 起動時に保存したテーマを適用(ちらつき防止) */
+try{var _t=localStorage.getItem('hub-theme');if(_t==='light'||_t==='dark')document.documentElement.setAttribute('data-theme',_t);}catch(e){}
+</script>
 <style>
 :root{--bg:#eef1f4;--panel:#fff;--ink:#15202b;--muted:#5d6b79;--rule:#d5dce4;--accent:#17324d;--ring:#2a5f8f;--ph:#dfe5eb}
-@media (prefers-color-scheme:dark){:root{--bg:#0f151c;--panel:#161e27;--ink:#e8edf2;--muted:#93a1b0;--rule:#2a3541;--accent:#d7e3ef;--ring:#7fb4e6;--ph:#202a35}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f151c;--panel:#161e27;--ink:#e8edf2;--muted:#93a1b0;--rule:#2a3541;--accent:#d7e3ef;--ring:#7fb4e6;--ph:#202a35}}
+:root[data-theme="dark"]{--bg:#0f151c;--panel:#161e27;--ink:#e8edf2;--muted:#93a1b0;--rule:#2a3541;--accent:#d7e3ef;--ring:#7fb4e6;--ph:#202a35}
+:root[data-theme="light"]{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Yu Gothic",system-ui,sans-serif;
  padding:32px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
 main{max-width:980px;margin:0 auto}
-h1{font-size:1.4rem;margin:0 0 20px;letter-spacing:.02em}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 20px}
+h1{font-size:1.4rem;margin:0;letter-spacing:.02em}
+.theme{display:inline-flex;border:1px solid var(--rule);border-radius:999px;overflow:hidden;background:var(--panel)}
+.theme button{font:inherit;font-size:.85rem;color:var(--muted);background:transparent;border:0;padding:0 14px;min-height:40px;cursor:pointer}
+.theme button[aria-pressed="true"]{background:var(--accent);color:var(--bg);font-weight:700}
+.theme button:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 a.card{display:block;background:var(--panel);border:1px solid var(--rule);border-radius:10px;overflow:hidden;color:inherit;text-decoration:none}
 a.card:hover{border-color:var(--accent)}
@@ -21,7 +32,10 @@ a.card:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .tx b{display:block;font-size:1rem}
 .tx span{display:block;color:var(--muted);font-size:.85rem;margin-top:2px}
 </style></head><body><main>
-<h1>応用化学デジタル教材ハブ</h1>
+<header>
+<h1>物理化学の立体モデル</h1>
+<div class="theme" role="group" aria-label="表示テーマ"><button type="button" id="tLight" aria-pressed="false">☀ ライト</button><button type="button" id="tDark" aria-pressed="false">☾ ダーク</button></div>
+</header>
 <div id="grid"></div>
 </main>
 <script src="tools.js"></script>
@@ -37,5 +51,18 @@ TOOLS.forEach(function(t){
   var s=document.createElement('span');s.textContent=t.desc||'';
   tx.appendChild(b);tx.appendChild(s);a.appendChild(th);a.appendChild(tx);g.appendChild(a);
 });
+</script>
+<script>
+/* ライト/ダーク切り替え(選んだ設定はこのブラウザに保存。未選択のときは端末の設定に従う) */
+(function(){
+  var root=document.documentElement,mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
+  function cur(){var a=root.getAttribute('data-theme');return a||((mq&&mq.matches)?'dark':'light');}
+  function show(){var c=cur();document.getElementById('tLight').setAttribute('aria-pressed',c==='light');document.getElementById('tDark').setAttribute('aria-pressed',c==='dark');}
+  function set(v){root.setAttribute('data-theme',v);try{localStorage.setItem('hub-theme',v);}catch(e){}show();}
+  document.getElementById('tLight').onclick=function(){set('light');};
+  document.getElementById('tDark').onclick=function(){set('dark');};
+  if(mq&&mq.addEventListener)mq.addEventListener('change',show);
+  show();
+})();
 </script>
 </body></html>

@@ -24,24 +24,18 @@ var TOOLS = [
     title: "シクロアルカンの立体配座",
     desc:  "炭素数4〜8の配座を回して見る",
     path:  "cycloalkane.html",
-    thumb: "cycloalkane.jpg" 
+    thumb: "cycloalkane.jpg"
   },
   {
-    title: "有機化学英語クイズ",
-    desc:  "英名をクイズ形式で学ぶ",
+    title: "官能基とアルカンの綴りクイズ",
+    desc:  "構造式を見て、官能基の名前やアルカンの綴りを選ぶ・入力して覚える",
     path:  "quiz.html",
-    thumb: "quiz.jpg" 
-  },
-  {
-    title:"2成分の平衡とモル濃度",
-    desc: "XとPとTを回して見る",
-    path: "phase.html",
-    thumb: "phase.jpg"
+    thumb: "quiz.jpg"
   },
   {
     title: "ラザフォード散乱ギャンブル",
-    desc: "金箔でのα線散乱の確率で遊ぶパチンコ風ゲーム",
-    path: "rutherford.html",
+    desc:  "金箔でのα線散乱の確率で遊ぶパチンコ風ゲーム。角度と賭けを選んで当てる",
+    path:  "rutherford.html",
     thumb: "rutherford.jpg"
   }
 ];
