@@ -42,7 +42,6 @@ var TOOLS = [
     title: "ラザフォード散乱ギャンブル",
     desc: "金箔でのα線散乱の確率で遊ぶパチンコ風ゲーム",
     path: "rutherford.html",
-    thumb: "rutherford
-    .jpg"
+    thumb: "rutherford.jpg"
   }
 ];
