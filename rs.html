@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><script src="theme.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R/S判定プロセス生成</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#17212b;--mut:#5d6b79;--line:#d5dce3;--acc:#1b6ef3;--accbg:#e6efff;--ok:#16794a;--okbg:#e2f5ea;--ng:#b3261e;--ngbg:#fde8e6;--warn:#8a5a00;--warnbg:#fff3d6;--c1:#d6336c;--c2:#e8590c;--c3:#1971c2;--c4:#6b7785;--dec:#fff0a8;--shadow:0 1px 2px rgba(20,30,40,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f151c;--card:#18212b;--ink:#e6ecf2;--mut:#98a6b4;--line:#2c3947;--acc:#6aa6ff;--accbg:#1b2c47;--ok:#5fd69a;--okbg:#12301f;--ng:#ff8f86;--ngbg:#3b1917;--warn:#f2c262;--warnbg:#3a2d0f;--c1:#ff6b9d;--c2:#ff9650;--c3:#6cb4ff;--c4:#93a0ad;--dec:#5a4d12;--shadow:none}}
+:root[data-theme="dark"]{--bg:#0f151c;--card:#18212b;--ink:#e6ecf2;--mut:#98a6b4;--line:#2c3947;--acc:#6aa6ff;--accbg:#1b2c47;--ok:#5fd69a;--okbg:#12301f;--ng:#ff8f86;--ngbg:#3b1917;--warn:#f2c262;--warnbg:#3a2d0f;--c1:#ff6b9d;--c2:#ff9650;--c3:#6cb4ff;--c4:#93a0ad;--dec:#5a4d12;--shadow:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left)) 48px}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px;box-shadow:var(--shadow)}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.num{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input{font:inherit;color:var(--ink)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accbg);color:var(--acc);font-weight:700}
+select,input[type=text]{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+.slot{border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.slot b{font-size:12px;color:var(--mut);font-weight:600}
+.slot select,.slot input{width:100%}
+.bonds{display:inline-flex}.bonds button{border:1px solid var(--line);background:var(--card);padding:3px 10px;cursor:pointer;font-size:13px}
+.bonds button:first-child{border-radius:7px 0 0 7px}.bonds button:last-child{border-radius:0 7px 7px 0}.bonds button+button{border-left:0}
+.bonds button.on{background:var(--accbg);color:var(--acc);border-color:var(--acc);font-weight:700}
+.err{color:var(--ng);background:var(--ngbg);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
+.warn{color:var(--warn);background:var(--warnbg);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+th{background:var(--bg);font-weight:600}
+td.dec{background:var(--dec);font-weight:700}
+.rowh{background:var(--bg);color:var(--mut);font-weight:600}
+.bd{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;margin-right:4px}
+.b0{background:var(--c1)}.b1{background:var(--c2)}.b2{background:var(--c3)}.b3{background:var(--c4)}
+ul.ex{margin:10px 0 0;padding-left:20px;font-size:14px}
+.figs{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.figs figure{margin:0;text-align:center;font-size:12px;color:var(--mut)}
+svg{max-width:100%;height:auto}
+.fig text{fill:var(--ink);font-family:system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
+.fig .ln{stroke:var(--ink)}.fig .fl{fill:var(--ink)}
+.big{font-size:34px;font-weight:800;line-height:1.1}
+.concl{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.res{display:inline-grid;place-items:center;min-width:64px;height:64px;border-radius:14px;background:var(--accbg);color:var(--acc);font-size:38px;font-weight:800}
+.note{font-size:12.5px;color:var(--mut);margin-top:8px}
+.hidden{display:none!important}
+.quiz{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.quiz .btn{font-size:20px;font-weight:700;padding:6px 26px}
+.fb{font-weight:700}
+.fb.ok{color:var(--ok)}.fb.ng{color:var(--ng)}
+</style>
+<style>[hidden]{display:none!important}</style></head><body>
+<div class="wrap">
+<h1>R/S判定プロセス生成</h1>
+<p class="sub">置換基を配置すると、CIP順位の比較表から時計回り・反時計回りの判定までを手順で表示します。</p>
+
+<div class="card">
+<h2>構造を入力</h2>
+<div class="row">
+<div class="seg" id="modeSeg"><button data-m="wedge" class="on">くさび・破線</button><button data-m="fischer">フィッシャー投影式</button></div>
+<select id="preset" aria-label="例題"><option value="">例題を選ぶ…</option></select>
+<button class="btn" id="rand">ランダム出題</button>
+<button class="btn" id="practice">練習モード</button>
+</div>
+<div class="grid" id="slots"></div>
+<div id="inErr"></div>
+<div class="note" id="inNote"></div>
+</div>
+
+<div id="quizBox" class="card hidden">
+<h2>この中心炭素は?</h2>
+<div class="quiz"><button class="btn" data-a="R">R</button><button class="btn" data-a="S">S</button><span id="fb" class="fb"></span></div>
+</div>
+
+<div id="out"></div>
+<p class="note">置換基は「不斉中心につながる原子から」書いたケクレ構造の簡易SMILESです(例: tBu = C(C)(C)C、フェニル = C1=CC=CC=C1)。H以外の元素は H D B C N O F Si P S Cl Br I に対応。判定は教科書的なCIP則(規則1a:原子番号、規則2:質量数)までです。</p>
+</div>
+
+<script>
+/* ===== RS判定エンジン(CIP順位づけ + 立体判定) ===== */
+var EL={H:[1,1],D:[1,2],B:[5,11],C:[6,12],N:[7,14],O:[8,16],F:[9,19],Si:[14,28],P:[15,31],S:[16,32],Cl:[17,35],Br:[35,79],I:[53,127]};
+var VAL={H:[1],D:[1],B:[3],C:[4],N:[3,5],O:[2],F:[1],Si:[4],P:[3,5],S:[2,4,6],Cl:[1],Br:[1],I:[1]};
+var SYM_BY_Z={1:'H',5:'B',6:'C',7:'N',8:'O',9:'F',14:'Si',15:'P',16:'S',17:'Cl',35:'Br',53:'I'};
+function symOf(Z,m){return (Z===1&&m===2)?'D':(SYM_BY_Z[Z]||'?');}
+
+/* 置換基(不斉中心につながる側の原子から書く簡易SMILES、ケクレ構造)を読む */
+function parseFrag(src){
+  var s=String(src||'').replace(/\s+/g,'');
+  if(!s)throw new Error('置換基が空です');
+  var atoms=[],stack=[],prev=-1,bond=1,rings={},i=0;
+  function link(a,b,o){atoms[a].nb.push({to:b,o:o});atoms[b].nb.push({to:a,o:o});}
+  function add(el,mass,H){
+    var a={el:el,Z:EL[el][0],m:mass||EL[el][1],H:H,nb:[]};atoms.push(a);var idx=atoms.length-1;
+    if(prev>=0)link(prev,idx,bond);
+    prev=idx;bond=1;
+  }
+  while(i<s.length){
+    var c=s.charAt(i),m;
+    if(c==='('){if(prev<0)throw new Error('「(」の前に原子が必要です');stack.push(prev);i++;continue;}
+    if(c===')'){if(!stack.length)throw new Error('かっこが合いません');prev=stack.pop();i++;continue;}
+    if(c==='='){bond=2;i++;continue;}
+    if(c==='#'){bond=3;i++;continue;}
+    if(c==='-'){bond=1;i++;continue;}
+    if(/[0-9]/.test(c)){
+      if(prev<0)throw new Error('環の数字の前に原子が必要です');
+      if(rings[c]){var r=rings[c];link(prev,r.a,Math.max(bond,r.o));delete rings[c];}
+      else rings[c]={a:prev,o:bond};
+      bond=1;i++;continue;
+    }
+    if(c==='['){
+      var j=s.indexOf(']',i);if(j<0)throw new Error('「]」がありません');
+      var inner=s.slice(i+1,j);m=/^(\d*)([A-Z][a-z]?)(?:H(\d*))?(?:[+-]\d*)?$/.exec(inner);
+      if(!m||!EL[m[2]])throw new Error('[ ] の中を読めません: ['+inner+']');
+      var el=m[2],mass=m[1]?+m[1]:0,Hn=(inner.indexOf('H',m[2].length)>=0&&el!=='H')?(m[3]?+m[3]:1):0;
+      if(el==='H'&&mass===2)el='D';
+      add(el,mass,Hn);i=j+1;continue;
+    }
+    if(/[a-z]/.test(c))throw new Error('小文字(芳香族の書き方)は使えません。ケクレ構造で書いてください(例: ベンゼン環は C1=CC=CC=C1)');
+    if(/[A-Z]/.test(c)){
+      var two=s.substr(i,2);
+      if(EL[two]&&two.length===2){add(two,0,undefined);i+=2;continue;}
+      if(EL[c]){add(c,0,undefined);i++;continue;}
+      throw new Error('対応していない元素です: '+c);
+    }
+    throw new Error('使えない文字です: '+c);
+  }
+  if(stack.length)throw new Error('かっこが閉じていません');
+  for(var k in rings)throw new Error('環の数字 '+k+' が閉じていません');
+  if(!atoms.length)throw new Error('置換基が空です');
+  atoms.forEach(function(a,idx){
+    if(a.H!==undefined)return;
+    var bs=a.nb.reduce(function(t,e){return t+e.o;},0)+(idx===0?1:0),vs=VAL[a.el],v=null;
+    for(var q=0;q<vs.length;q++)if(vs[q]>=bs){v=vs[q];break;}
+    if(v===null)throw new Error('結合の数が多すぎます('+a.el+')');
+    a.H=v-bs;
+  });
+  return {atoms:atoms};
+}
+
+/* 階層ダイグラフ(木)。多重結合と環の閉じ目は「複製原子」(先につながるものなし)で表す */
+function mkDup(a){return {Z:a.Z,m:a.m,sym:symOf(a.Z,a.m),dup:true,ch:[]};}
+function build(frag,i,from,fromOrd,path){
+  var a=frag.atoms[i],node={Z:a.Z,m:a.m,sym:symOf(a.Z,a.m),dup:false,ch:[]},np=path.concat([i]),k;
+  a.nb.forEach(function(e){
+    if(e.to===from)return;
+    if(np.indexOf(e.to)>=0){for(k=0;k<e.o;k++)node.ch.push(mkDup(frag.atoms[e.to]));return;}
+    node.ch.push(build(frag,e.to,i,e.o,np));
+    for(k=1;k<e.o;k++)node.ch.push(mkDup(frag.atoms[e.to]));
+  });
+  if(from>=0&&fromOrd>1)for(k=1;k<fromOrd;k++)node.ch.push(mkDup(frag.atoms[from]));
+  for(k=0;k<a.H;k++)node.ch.push({Z:1,m:1,sym:'H',dup:false,ch:[]});
+  return node;
+}
+function cmpNode(a,b){
+  if(a.Z!==b.Z)return a.Z-b.Z;
+  var n=Math.max(a.ch.length,b.ch.length),k,r;
+  for(k=0;k<n;k++){
+    if(!a.ch[k])return -1;if(!b.ch[k])return 1;
+    r=cmpNode(a.ch[k],b.ch[k]);if(r)return r;
+  }
+  return a.m-b.m;
+}
+function sortTree(n){n.ch.forEach(sortTree);n.ch.sort(function(x,y){return cmpNode(y,x);});}
+function treeOf(src){var f=parseFrag(src),t=build(f,0,-1,1,[]);sortTree(t);return t;}
+
+/* 歩数ごとの層。groups[g] = 前の層の g 番目の原子につながる原子たち(強い順) */
+function spheres(root,maxS){
+  var out=[{groups:[[root]],nodes:[root],parents:null}],nodes=[root],s;
+  for(s=2;s<=maxS;s++){
+    var groups=[],next=[];
+    nodes.forEach(function(n){groups.push(n.ch);n.ch.forEach(function(c){next.push(c);});});
+    if(!next.length)break;
+    out.push({groups:groups,nodes:next,parents:nodes});nodes=next;
+  }
+  return out;
+}
+function cmpBranches(A,B,rule,SA,SB){
+  var S=Math.max(SA.length,SB.length),s,g,k;
+  for(s=0;s<S;s++){
+    var ga=SA[s]?SA[s].groups:[],gb=SB[s]?SB[s].groups:[],G=Math.max(ga.length,gb.length);
+    for(g=0;g<G;g++){
+      var la=ga[g]||[],lb=gb[g]||[],L=Math.max(la.length,lb.length);
+      for(k=0;k<L;k++){
+        var va=la[k]?(rule===1?la[k].Z:la[k].m):0,vb=lb[k]?(rule===1?lb[k].Z:lb[k].m):0;
+        if(va!==vb)return {r:va>vb?1:-1,s:s+1,g:g,k:k,rule:rule,a:la[k]||null,b:lb[k]||null};
+      }
+    }
+  }
+  return null;
+}
+function cmpFull(A,B,SA,SB){return cmpBranches(A,B,1,SA,SB)||cmpBranches(A,B,2,SA,SB);}
+
+/* 4つの置換基を順位づけ。order[0] が最優先 */
+function rankFour(trees){
+  var SP=trees.map(function(t){return spheres(t,60);}),idx=[0,1,2,3];
+  idx.sort(function(i,j){var r=cmpFull(trees[i],trees[j],SP[i],SP[j]);return r?-r.r:0;});
+  var pairs=[],tie=false,q;
+  for(q=0;q<3;q++){
+    var info=cmpFull(trees[idx[q]],trees[idx[q+1]],SP[idx[q]],SP[idx[q+1]]);
+    if(!info)tie=true;pairs.push(info);
+  }
+  for(var a=0;a<4;a++)for(var b=a+1;b<4;b++)if(!cmpFull(trees[a],trees[b],SP[a],SP[b]))tie=true;
+  return {order:idx,pairs:pairs,tie:tie,SP:SP};
+}
+
+/* ===== 幾何 ===== */
+function orient(p1,p2,p3){ /* 画面座標(y下向き)で 正=時計回り */
+  var a=(p2.x-p1.x)*(p3.y-p1.y)-(p3.x-p1.x)*(p2.y-p1.y);return a>1e-9?'cw':(a<-1e-9?'ccw':null);
+}
+function det3(a,b,c){return a[0]*(b[1]*c[2]-b[2]*c[1])-a[1]*(b[0]*c[2]-b[2]*c[0])+a[2]*(b[0]*c[1]-b[1]*c[0]);}
+function chir3D(P,o){ /* P: 各スロット {x,y,z}、o: 順位→スロット。正:R 負:S、0:判定不能 */
+  function v(i){return [P[i].x,-P[i].y,P[i].z];}
+  var v1=v(o[0]),v2=v(o[1]),v3=v(o[2]),v4=v(o[3]);
+  function sub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+  var D=det3(sub(v1,v4),sub(v2,v4),sub(v3,v4));
+  return D*CAL;
+}
+var CAL=1;
+(function(){ /* 基準: ④が奥、①②③が手前で時計回り = R */
+  var P=[{x:0,y:-1,z:0.33},{x:0.87,y:0.5,z:0.33},{x:-0.87,y:0.5,z:0.33},{x:0,y:0,z:-1}];
+  var D=chir3D(P,[0,1,2,3]);CAL=D>0?1:-1;
+})();
+
+function flipRS(x){return x==='R'?'S':'R';}
+/* 読みとり規則に沿った判定。P: スロット座標、o: 順位→スロット */
+function decide(P,o){
+  var z4=P[o[3]].z,res={};
+  var p=function(q){return {x:P[o[q]].x,y:P[o[q]].y};};
+  if(z4!==0){
+    var d=orient(p(0),p(1),p(2));
+    if(!d)return {err:'①②③の並びから回る向きを読めません。'};
+    res.kind=z4<0?'back':'front';res.dir=d;
+    var base=d==='cw'?'R':'S';
+    res.result=z4<0?base:flipRS(base);
+    res.slots=o.slice();
+    return res;
+  }
+  /* ④が紙面内: 奥(破線)の置換基と入れ替える。無ければ手前(くさび)の置換基 */
+  var partner=-1,q;
+  for(q=0;q<3;q++)if(P[o[q]].z<0){partner=q;break;}
+  if(partner<0)for(q=0;q<3;q++)if(P[o[q]].z>0){partner=q;break;}
+  if(partner<0)return {err:'4本とも紙面内の線です。くさび(▲)か破線(┈)を1本以上使ってください。'};
+  var o2=o.slice(),tmp=o2[3];o2[3]=o2[partner];o2[partner]=tmp;  /* ④とpartnerのスロットを入れ替え */
+  var pts=[0,1,2].map(function(r){return {x:P[o2[r]].x,y:P[o2[r]].y};});
+  var d2=orient(pts[0],pts[1],pts[2]);
+  if(!d2)return {err:'入れ替えたあとの①②③から回る向きを読めません。'};
+  var zz=P[o[partner]].z;  /* 新しい④の位置の奥行き */
+  var prov=zz<0?(d2==='cw'?'R':'S'):(d2==='cw'?'S':'R');
+  res.kind='swap';res.partner=partner;res.partnerZ=zz;res.dir=d2;res.prov=prov;res.result=flipRS(prov);
+  res.slots=o.slice();res.slots2=o2;
+  return res;
+}
+
+var LIB=[
+['H','H','H'],['D','D','[2H]'],['F','F','F'],['Cl','Cl','Cl'],['Br','Br','Br'],['I','I','I'],
+['OH','OH','O'],['OCH3','OCH₃','OC'],['SH','SH','S'],['SCH3','SCH₃','SC'],['NH2','NH₂','N'],['NHCH3','NHCH₃','NC'],['NMe2','N(CH₃)₂','N(C)C'],['NO2','NO₂','[N+](=O)[O-]'],
+['CN','CN','C#N'],['CHO','CHO','C=O'],['COCH3','COCH₃','C(=O)C'],['COOH','COOH','C(=O)O'],['COOCH3','COOCH₃','C(=O)OC'],['CONH2','CONH₂','C(=O)N'],['COCl','COCl','C(=O)Cl'],
+['CH3','CH₃','C'],['Et','C₂H₅','CC'],['nPr','n-Pr','CCC'],['iPr','i-Pr','C(C)C'],['nBu','n-Bu','CCCC'],['sBu','sec-Bu','C(C)CC'],['iBu','i-Bu','CC(C)C'],['tBu','t-Bu','C(C)(C)C'],
+['vinyl','ビニル','C=C'],['ethynyl','エチニル','C#C'],['allyl','アリル','CC=C'],['Ph','フェニル','C1=CC=CC=C1'],['Bn','ベンジル','CC1=CC=CC=C1'],['cHex','シクロヘキシル','C1CCCCC1'],
+['CH2OH','CH₂OH','CO'],['CH2OMe','CH₂OCH₃','COC'],['CH2NH2','CH₂NH₂','CN'],['CH2Cl','CH₂Cl','CCl'],['CH2Br','CH₂Br','CBr'],['CH2SH','CH₂SH','CS'],['CF3','CF₃','C(F)(F)F'],['CCl3','CCl₃','C(Cl)(Cl)Cl']
+];
+var LK={};LIB.forEach(function(x){LK[x[0]]=x;});
+var PRESETS=[
+ {n:'L-アラニン(フィッシャー)',m:'fischer',s:['COOH','CH3','NH2','H']},
+ {n:'D-グリセルアルデヒド(フィッシャー)',m:'fischer',s:['CHO','CH2OH','H','OH']},
+ {n:'2-ブタノール(くさび)',m:'wedge',s:['OH','Et','H','CH3'],b:'pppwd'.length&&['p','p','w','d']},
+ {n:'ブロモクロロフルオロメタン',m:'wedge',s:['Br','Cl','F','H'],b:['p','p','w','d']},
+ {n:'難問: Ph / t-Bu / ビニル / H',m:'wedge',s:['Ph','tBu','vinyl','H'],b:['p','p','w','d']},
+ {n:'難問: CH₂Br / t-Bu / CH₃ / H',m:'wedge',s:['CH2Br','tBu','CH3','H'],b:['w','d','p','p']},
+ {n:'重水素: CH₃ / C₂H₅ / D / H',m:'wedge',s:['CH3','Et','D','H'],b:['p','p','w','d']}
+];
+var NAMES={wedge:['左上','右上','左下','右下'],fischer:['上','下','左','右']};
+var ST={mode:'wedge',slots:[],practice:false,answered:false};
+function mk(k,b){return {k:k,c:'',b:b||'p'};}
+ST.slots=[mk('Br','p'),mk('OH','p'),mk('CH3','w'),mk('H','d')];
+
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function smi(s){return s.k==='custom'?s.c:LK[s.k][2];}
+function lab(s){return s.k==='custom'?(s.c||'?'):LK[s.k][1];}
+var BADGE='①②③④';
+function badge(r){return '<span class="bd b'+r+'">'+(r+1)+'</span>';}
+
+/* ===== 入力UI ===== */
+function renderSlots(){
+  var h='';
+  ST.slots.forEach(function(s,i){
+    var opts=LIB.map(function(x){return '<option value="'+x[0]+'"'+(s.k===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'<option value="custom"'+(s.k==='custom'?' selected':'')+'>その他(SMILES入力)</option>';
+    h+='<div class="slot"><b>'+NAMES[ST.mode][i]+'</b><select data-i="'+i+'" class="sel">'+opts+'</select>';
+    if(s.k==='custom')h+='<input type="text" class="cus" data-i="'+i+'" value="'+esc(s.c)+'" placeholder="例: C(C)(C)Br" autocapitalize="off">';
+    if(ST.mode==='wedge'){
+      h+='<div class="bonds" data-i="'+i+'">'+[['p','─ 実線'],['w','▲ 手前'],['d','┈ 奥']].map(function(x){return '<button data-b="'+x[0]+'" class="'+(s.b===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div>';
+    }
+    h+='</div>';
+  });
+  $('slots').innerHTML=h;
+  $('inNote').textContent=ST.mode==='fischer'?'フィッシャー投影式: 縦線は奥、横線は手前に伸びています。':'左上・右上・左下・右下のどれが実線/くさび/破線かを選びます。';
+  Array.prototype.forEach.call(document.querySelectorAll('.sel'),function(e){e.onchange=function(){var i=+e.dataset.i;ST.slots[i].k=e.value;renderSlots();update();};});
+  Array.prototype.forEach.call(document.querySelectorAll('.cus'),function(e){e.oninput=function(){ST.slots[+e.dataset.i].c=e.value;update();};});
+  Array.prototype.forEach.call(document.querySelectorAll('.bonds'),function(w){Array.prototype.forEach.call(w.children,function(b){b.onclick=function(){ST.slots[+w.dataset.i].b=b.dataset.b;renderSlots();update();};});});
+}
+function setMode(m){ST.mode=m;Array.prototype.forEach.call($('modeSeg').children,function(b){b.classList.toggle('on',b.dataset.m===m);});renderSlots();update();}
+
+/* ===== 幾何 ===== */
+function slotPts(){
+  if(ST.mode==='wedge')return [{x:-1,y:-1},{x:1,y:-1},{x:-1,y:1},{x:1,y:1}];
+  return [{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0}];
+}
+function slotZ(){
+  if(ST.mode==='wedge')return ST.slots.map(function(s){return s.b==='w'?1:(s.b==='d'?-1:0);});
+  return [-1,-1,1,1];
+}
+function P3(){var p=slotPts(),z=slotZ();return p.map(function(q,i){return {x:q.x,y:q.y,z:z[i]};});}
+
+/* ===== 図 ===== */
+var CX=150,CY=118;
+function figPos(i){
+  var p=slotPts()[i];
+  if(ST.mode==='wedge')return {x:CX+p.x*70,y:CY+p.y*62};
+  return {x:CX+p.x*78,y:CY+p.y*66};
+}
+function bondSvg(i,z){
+  var e=figPos(i),dx=e.x-CX,dy=e.y-CY,L=Math.sqrt(dx*dx+dy*dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux,r=10;
+  var x2=e.x-ux*r,y2=e.y-uy*r,x1=CX,y1=CY;
+  if(ST.mode==='fischer'||z===0)return '<line class="ln" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke-width="2.4" stroke-linecap="round"/>';
+  if(z>0)return '<polygon class="fl" points="'+x1+','+y1+' '+(x2+nx*6)+','+(y2+ny*6)+' '+(x2-nx*6)+','+(y2-ny*6)+'"/>';
+  var s='';for(var k=1;k<=6;k++){var t=k/6.5,w=1+5*t,px=x1+(x2-x1)*t,py=y1+(y2-y1)*t;s+='<line class="ln" x1="'+(px+nx*w)+'" y1="'+(py+ny*w)+'" x2="'+(px-nx*w)+'" y2="'+(py-ny*w)+'" stroke-width="2"/>';}
+  return s;
+}
+/* order: 順位→スロット、names: 順位→ラベル、dir: 'cw'|'ccw'|null */
+function figSvg(order,names,dir,zOverride){
+  var z=zOverride||slotZ(),rankOf=[],s='',i;
+  order.forEach(function(sl,r){rankOf[sl]=r;});
+  if(ST.mode==='fischer')s+='<line class="ln" x1="'+(CX-70)+'" y1="'+CY+'" x2="'+(CX+70)+'" y2="'+CY+'" stroke-width="2.4"/><line class="ln" x1="'+CX+'" y1="'+(CY-58)+'" x2="'+CX+'" y2="'+(CY+58)+'" stroke-width="2.4"/>';
+  else for(i=0;i<4;i++)s+=bondSvg(i,z[i]);
+  if(ST.mode==='fischer'){s+='<circle cx="'+CX+'" cy="'+CY+'" r="3.5" class="fl"/>';}
+  else s+='<circle cx="'+CX+'" cy="'+CY+'" r="3.5" class="fl"/>';
+  /* 弧 */
+  if(dir&&order){
+    var R=ST.mode==="wedge"?44:32,ang=[0,1,2].map(function(r){var e=figPos(order[r]);return Math.atan2(e.y-CY,e.x-CX);}),sg=dir==='cw'?1:-1,d='';
+    var pt=function(a){return [CX+R*Math.cos(a),CY+R*Math.sin(a)];};
+    var p0=pt(ang[0]);d='M'+p0[0].toFixed(1)+' '+p0[1].toFixed(1);
+    for(var r=1;r<3;r++){var diff=((ang[r]-ang[r-1])*sg)%(2*Math.PI);if(diff<0)diff+=2*Math.PI;var pe=pt(ang[r]);d+=' A'+R+' '+R+' 0 '+(diff>Math.PI?1:0)+' '+(sg>0?1:0)+' '+pe[0].toFixed(1)+' '+pe[1].toFixed(1);}
+    s+='<defs><marker id="ah'+(zOverride?'b':'a')+Math.random().toString(36).slice(2,6)+'" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="var(--acc)"/></marker></defs>';
+    var mid=s.match(/id="(ah[^"]+)"/)[1];
+    s+='<path d="'+d+'" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-dasharray="1 0" marker-end="url(#'+mid+')"/>';
+  }
+  for(i=0;i<4;i++){
+    var e=figPos(i),r2=rankOf[i],col=['var(--c1)','var(--c2)','var(--c3)','var(--c4)'][r2],p=slotPts()[i];
+    s+='<circle cx="'+e.x+'" cy="'+e.y+'" r="10" fill="'+col+'"/><text x="'+e.x+'" y="'+(e.y+4.5)+'" text-anchor="middle" font-size="13" font-weight="700" style="fill:#fff">'+(r2+1)+'</text>';
+    var tx,ty,an;
+    if(p.x===0){tx=e.x;ty=p.y<0?e.y-18:e.y+27;an='middle';}
+    else{tx=e.x+(p.x<0?-16:16);ty=e.y+5;an=p.x<0?'end':'start';}
+    s+='<text x="'+tx+'" y="'+ty+'" text-anchor="'+an+'" font-size="15" font-weight="600">'+esc(names[r2])+'</text>';
+  }
+  return '<svg class="fig" viewBox="0 0 300 236" width="300" role="img" aria-label="構造式">'+s+'</svg>';
+}
+
+/* ===== 表 ===== */
+function cellText(sp,s){
+  var L=sp[s-1];if(!L)return '—';
+  if(s===1)return L.groups[0][0].sym;
+  return L.groups.map(function(g){return '('+(g.length?g.map(function(n){return n.sym+(n.dup?'′':'');}).join(','):'–')+')';}).join('');
+}
+function zOf(n){return n?n.Z:0;}
+function nodeTxt(n,rule){if(!n)return 'なし';return n.sym+(n.dup?'′':'')+(rule===2?'(質量数'+n.m+')':'(原子番号'+n.Z+')');}
+
+function analyze(){
+  var names=ST.slots.map(lab),trees=[];
+  for(var i=0;i<4;i++){
+    var sm=smi(ST.slots[i]);
+    try{trees.push(treeOf(sm));}catch(e){return {err:NAMES[ST.mode][i]+'の置換基: '+e.message};}
+  }
+  var rk=rankFour(trees);
+  return {names:names,trees:trees,rk:rk};
+}
+
+function renderOut(A,reveal){
+  var h='',rk=A.rk,o=rk.order,nm=o.map(function(i){return A.names[i];});
+  /* 手順1 */
+  var maxS=1;rk.pairs.forEach(function(p){if(p&&p.s>maxS)maxS=p.s;});
+  var th='<tr><th></th>'+o.map(function(i,r){return '<th>'+badge(r)+esc(A.names[i])+'</th>';}).join('')+'</tr>';
+  var decCells={};rk.pairs.forEach(function(p,q){if(p){decCells[p.s+'_'+q]=1;decCells[p.s+'_'+(q+1)]=1;}});
+  var rows='';
+  for(var s=1;s<=maxS;s++){
+    rows+='<tr><td class="rowh">'+s+'歩目</td>'+o.map(function(i,r){return '<td class="'+(decCells[s+'_'+r]?'dec':'')+'">'+esc(cellText(rk.SP[i],s))+'</td>';}).join('')+'</tr>';
+  }
+  h+='<div class="card"><h2><span class="num">1</span>置換基に順位をつける(CIP則)</h2>';
+  if(rk.tie){
+    h+='<div class="err">どれかの置換基がCIP則(規則1a・規則2)で同順位になりました。同順位を決めるには、より先の規則(二重結合の幾何、R/S自体の比較など)が必要です。この置換基の組み合わせは本ツールの範囲外です。</div></div>';
+    return h;
+  }
+  h+='<div class="tbl"><table>'+th+rows+'</table></div>';
+  h+='<ul class="ex">';
+  rk.pairs.forEach(function(p,q){
+    var a=nm[q],b=nm[q+1];
+    var why=p.s===1?'<b>1歩目</b>(直結の原子)で '+nodeTxt(p.a,p.rule)+' &gt; '+nodeTxt(p.b,p.rule):'<b>'+p.s+'歩目</b>で初めて差が出る: '+nodeTxt(p.a,p.rule)+' &gt; '+nodeTxt(p.b,p.rule);
+    if(p.rule===2)why+='(原子番号が全部同じなので規則2: 質量数で比較)';
+    h+='<li>'+badge(q)+esc(a)+' と '+badge(q+1)+esc(b)+': '+why+'</li>';
+  });
+  h+='</ul><div class="note">表の見かた: 各歩数で、前の歩数で強かった原子の先から順に、強い順に並べた原子を「1番目同士、2番目同士…」と比べます。1つでも差が出たらそこで決着(黄色のマス)。′は二重・三重結合や環の閉じ目の複製原子で、その先は何もつながりません。</div></div>';
+  if(!reveal){return h;}
+  /* 判定 */
+  var P=P3(),d=decide(P,o);
+  if(d.err){h+='<div class="card"><h2><span class="num">2</span>④の位置を調べる</h2><div class="err">'+d.err+'</div></div>';return h;}
+  var chk=chir3D(P,o)>0?'R':'S',consistent=(chk===d.result);
+  var n4=esc(nm[3]);
+  h+='<div class="card"><h2><span class="num">2</span>④(最下位)の位置を調べる</h2>';
+  var fis=ST.mode==='fischer';
+  if(d.kind==='back'){
+    h+=fis?'<p>④の '+n4+' は<b>縦線(奥側)</b>にあります。→ 見えたとおりに読めばOK。</p>':'<p>④の '+n4+' は<b>破線(奥側)</b>にあります。→ 見えたとおりに読めばOK。</p>';
+  }else if(d.kind==='front'){
+    h+=fis?'<p>④の '+n4+' は<b>横線(手前側)</b>にあります。→ 見えたとおりの<b>逆</b>に読みます。</p>':'<p>④の '+n4+' は<b>くさび(手前側)</b>にあります。→ 見えたとおりの<b>逆</b>に読みます。</p>';
+  }else{
+    var pn=esc(nm[d.partner]);
+    h+='<p>④の '+n4+' は<b>紙面内の実線</b>で、奥か手前か判断できません。→ <b>④と'+(d.partnerZ<0?'奥(破線)':'手前(くさび)')+'の置換基 '+badge(d.partner)+pn+' を入れ替え</b>て判定し、最後に結果を<b>逆</b>にします(入れ替えは立体を鏡像にするため)。</p>';
+  }
+  h+='</div>';
+  h+='<div class="card"><h2><span class="num">3</span>①→②→③の回る向きを読む</h2><div class="figs">';
+  if(d.kind==='swap'){
+    h+='<figure>'+figSvg(o,nm,null)+'<br>元の図</figure>';
+    var nm2=nm.slice();nm2[3]=nm[d.partner];nm2[d.partner]=nm[3];
+    var o2=d.slots2;
+    h+='<figure>'+figSvg(o2,nm,d.dir)+'<br>④と'+badge(d.partner)+'を入れ替えた図</figure>';
+  }else{
+    h+='<figure>'+figSvg(o,nm,d.dir)+'</figure>';
+  }
+  h+='</div>';
+  var dtxt=d.dir==='cw'?'時計回り':'反時計回り';
+  if(d.kind==='swap'){
+    var z2=d.partnerZ<0?'奥':'手前';
+    h+='<p>入れ替え後は④が'+z2+'に来ます。①→②→③は<b>'+dtxt+'</b>'+(d.partnerZ<0?'。奥なので見えたまま読んで':'。手前なので逆に読んで')+' <b>'+d.prov+'</b>(仮)。入れ替えたので逆にして <b>'+d.result+'</b>。</p>';
+  }else{
+    var base=d.dir==='cw'?'R':'S';
+    h+='<p>①→②→③は<b>'+dtxt+'</b> → '+(d.kind==='back'?'見えたまま <b>'+base+'</b>':'見えたまま '+base+' → ④が手前なので逆にして <b>'+d.result+'</b>')+'。</p>';
+  }
+  h+='</div>';
+  h+='<div class="card"><h2><span class="num">4</span>結論</h2><div class="concl"><div class="res">'+d.result+'</div><div>この中心炭素は <b>'+d.result+'配置</b>('+(d.result==='R'?'Rectus':'Sinister')+')。</div></div>';
+  if(consistent)h+='<div class="note">検算: 3次元座標の符号計算でも '+chk+' で一致しました。</div>';
+  else h+='<div class="warn">注意: 3次元の符号計算では '+chk+' になり、速攻ルールの結果と食い違いました。この描き方では奥行きが一意に決まりません(例: くさびと破線を対角線上に置き、実線も対角線上にした場合)。くさび・破線の置き方を直してください。</div>';
+  h+='</div>';
+  return h;
+}
+
+var curAns=null;
+function update(){
+  $('inErr').innerHTML='';
+  var A=analyze();
+  if(A.err){$('inErr').innerHTML='<div class="err">'+esc(A.err)+'</div>';$('out').innerHTML='';$('quizBox').classList.add('hidden');return;}
+  curAns=null;
+  if(!A.rk.tie){var d=decide(P3(),A.rk.order);if(!d.err)curAns=d.result;}
+  $('quizBox').classList.toggle('hidden',!ST.practice);
+  if(ST.practice){ST.answered=false;$('fb').textContent='';$('fb').className='fb';}
+  if(ST.practice&&!ST.answered){
+    $('out').innerHTML='<div class="card"><div style="text-align:center">'+figSvg([0,1,2,3],A.names.map(function(n,i){return n;}).map(function(n){return n;}),null,null).replace(/<circle[^>]*r="10"[^>]*\/><text[^>]*>\d<\/text>/g,'')+'</div><div class="note">順位を考えて、RかSを選んでください。答えると手順が表示されます。</div></div>';
+  }else $('out').innerHTML=renderOut(A,true);
+}
+function answer(a){
+  if(!ST.practice)return;
+  var A=analyze();if(A.err)return;
+  ST.answered=true;
+  var ok=curAns&&a===curAns;
+  $('fb').textContent=curAns?(ok?'正解!':'不正解…正解は '+curAns):'この問題は判定できません';
+  $('fb').className='fb '+(ok?'ok':'ng');
+  $('out').innerHTML=renderOut(A,true);
+}
+
+/* ===== 例題・ランダム ===== */
+function loadPreset(p){
+  ST.slots=p.s.map(function(k,i){return mk(k,p.b?p.b[i]:'p');});
+  setMode(p.m);
+}
+function randomQ(){
+  var keys=LIB.map(function(x){return x[0];}),pats=[['p','p','w','d'],['p','p','d','w'],['w','d','p','p'],['p','w','p','d'],['w','p','d','p'],['p','p','p','w'],['p','p','p','d'],['w','p','p','p']];
+  for(var t=0;t<200;t++){
+    var pick=[];while(pick.length<4){var k=keys[Math.floor(Math.random()*keys.length)];if(pick.indexOf(k)<0)pick.push(k);}
+    var mode=Math.random()<.35?'fischer':'wedge',pat=pats[Math.floor(Math.random()*pats.length)];
+    if(Math.random()<.5)pick.sort(function(){return Math.random()-.5;});
+    ST.mode=mode;ST.slots=pick.map(function(k,i){return mk(k,pat[i]);});
+    var A=analyze();if(A.err||A.rk.tie)continue;
+    var P=P3(),d=decide(P,A.rk.order);if(d.err)continue;
+    if((chir3D(P,A.rk.order)>0?'R':'S')!==d.result)continue;
+    break;
+  }
+  setMode(ST.mode);
+}
+
+(function init(){
+  var sel=$('preset');PRESETS.forEach(function(p,i){var o=document.createElement('option');o.value=i;o.textContent=p.n;sel.appendChild(o);});
+  sel.onchange=function(){if(sel.value!=='')loadPreset(PRESETS[+sel.value]);};
+  Array.prototype.forEach.call($('modeSeg').children,function(b){b.onclick=function(){setMode(b.dataset.m);};});
+  $('rand').onclick=function(){$('preset').value='';randomQ();};
+  $('practice').onclick=function(){ST.practice=!ST.practice;$('practice').classList.toggle('on',ST.practice);update();};
+  Array.prototype.forEach.call(document.querySelectorAll('#quizBox [data-a]'),function(b){b.onclick=function(){answer(b.dataset.a);};});
+  renderSlots();update();
+})();
+
+</script>
+</body></html>
