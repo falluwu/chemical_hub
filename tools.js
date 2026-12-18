@@ -37,5 +37,11 @@ var TOOLS = [
     desc:  "金箔でのα線散乱の確率で遊ぶパチンコ風ゲーム。角度と賭けを選んで当てる",
     path:  "rutherford.html",
     thumb: "rutherford.jpg"
+  },
+  {
+    title: "R/S判定プロセス生成",
+    desc:  "置換基を配置すると、CIP順位の比較からR/S判定までを手順で表示。練習モードつき",
+    path:  "rs.html",
+    thumb: "rs.jpg"
   }
 ];
