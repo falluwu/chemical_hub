@@ -8,7 +8,7 @@
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="chemical_hub">
-  <meta property="og:title" content="物理化学の立体モデル・化学学習ツール｜chemical_hub">
+  <meta property="og:title" content="応用化学デジタル教材ハブ｜chemical_hub">
   <meta property="og:description" content="物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集。シクロアルカンの立体配座、官能基とアルカンのスペリング確認、ラザフォード散乱、R/S配置判定などを収録しています。">
   <meta property="og:url" content="https://falluwu.github.io/chemical_hub/">
   <link rel="canonical" href="https://falluwu.github.io/chemical_hub/">
@@ -16,24 +16,37 @@
   <style>
     :root {
       --bg: #111827;
+      --surface: #1f2937;
+      --surface-hover: #273449;
       --fg: #f3f4f6;
       --muted: #cbd5e1;
       --border: #374151;
+      --accent: #60a5fa;
     }
+
     html[data-theme="light"] {
       --bg: #f9fafb;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
       --fg: #111827;
       --muted: #475569;
       --border: #cbd5e1;
+      --accent: #2563eb;
     }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      padding: 24px 20px;
-      font-family: system-ui, -apple-system, sans-serif;
+      padding: 24px 20px 48px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background-color: var(--bg);
       color: var(--fg);
       line-height: 1.7;
     }
+
     header {
       max-width: 960px;
       margin: 0 auto 24px;
@@ -43,70 +56,225 @@
       gap: 16px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 12px;
+      flex-wrap: wrap;
     }
+
     h1 {
       margin: 0;
       font-size: 1.5rem;
+      line-height: 1.3;
     }
+
     main {
       max-width: 960px;
       margin: 0 auto;
     }
+
     .lead {
+      margin: 0 0 24px;
       color: var(--muted);
     }
-    button {
-      padding: 6px 12px;
+
+    .theme-btn {
+      padding: 6px 14px;
       border: 1px solid var(--border);
       border-radius: 6px;
-      background: transparent;
+      background-color: var(--surface);
       color: var(--fg);
+      font-size: 0.95rem;
       cursor: pointer;
+    }
+
+    .theme-btn:hover {
+      background-color: var(--surface-hover);
+    }
+
+    .theme-btn:focus-visible,
+    .tool-card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .tool-card {
+      display: block;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background-color: var(--surface);
+      color: var(--fg);
+      text-decoration: none;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tool-card:hover {
+      background-color: var(--surface-hover);
+      border-color: var(--accent);
+    }
+
+    .tool-title {
+      margin: 0 0 8px;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+
+    .tool-desc {
+      margin: 0;
+      font-size: 0.95rem;
+      color: var(--muted);
     }
   </style>
 </head>
 <body>
   <header>
     <h1 id="page-heading">応用化学デジタル教材ハブ</h1>
-    <button id="theme-toggle" type="button" data-nosnippet aria-label="表示テーマを切り替え">☀ ライト / ☾ ダーク</button>
+    <button id="theme-toggle" class="theme-btn" type="button" data-nosnippet aria-label="表示テーマを切り替え" aria-pressed="false">☀ ライト / ☾ ダーク</button>
   </header>
 
   <main>
-    <p id="page-lead" class="lead">物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集です。シクロアルカンの立体配座やR/S配置、官能基とアルカンの確認、ラザフォード散乱などを扱えます。</p>
-    <section id="app-root" aria-label="ツール一覧"></section>
+    <p id="page-lead" class="lead">物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集です。シクロアルカンの立体配座、官能基とアルカンのスペリング確認、ラザフォード散乱、R/S配置判定などを収録しています。</p>
+
+    <!-- 既存のtools.js等によるカード描画やサムネイルを維持する場合は、以下のsection内の既存構造を残してください -->
+    <section id="app-root" class="tool-grid" aria-label="ツール一覧">
+      <a class="tool-card" href="./cycloalkane.html">
+        <h2 class="tool-title">シクロアルカンの立体配座</h2>
+        <p class="tool-desc">シクロアルカンの立体配座を視覚的に確認するツールです。</p>
+      </a>
+      <a class="tool-card" href="./quiz.html">
+        <h2 class="tool-title">官能基・アルカン スペリングクイズ</h2>
+        <p class="tool-desc">官能基とアルカンの名称・スペリングを確認するクイズです。</p>
+      </a>
+      <a class="tool-card" href="./rutherford.html">
+        <h2 class="tool-title">ラザフォード散乱ゲーム</h2>
+        <p class="tool-desc">ラザフォード散乱の仕組みを動かしながら学ぶツールです。</p>
+      </a>
+      <a class="tool-card" href="./rs.html">
+        <h2 class="tool-title">R/S配置判定プロセス生成</h2>
+        <p class="tool-desc">R/S配置を判定する手順を確認・生成するツールです。</p>
+      </a>
+    </section>
   </main>
 
   <script>
+    // クローラーはJS実行前のHTMLを読むため、下の文言を変更する際はhead内タグとh1も同じ値に揃えてください
     const CONFIG = {
       siteName: "chemical_hub",
       pageTitle: "応用化学デジタル教材ハブ｜chemical_hub",
-      heading: "物理化学の立体モデル・化学学習ツール",
-      lead: "物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集です。シクロアルカンの立体配座やR/S配置、官能基とアルカンの確認、ラザフォード散乱などを扱えます。",
+      metaDescription: "物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集。シクロアルカンの立体配座、官能基とアルカンのスペリング確認、ラザフォード散乱、R/S配置判定などを収録しています。",
+      heading: "応用化学デジタル教材ハブ",
+      lead: "物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集です。シクロアルカンの立体配座、官能基とアルカンのスペリング確認、ラザフォード散乱、R/S配置判定などを収録しています。",
       defaultTheme: "dark",
       lightLabel: "☀ ライト",
       darkLabel: "☾ ダーク",
-      storageKey: "chemical_hub_theme"
+      storageKey: "chemical_hub_theme",
+      tools: [
+        {
+          title: "シクロアルカンの立体配座",
+          description: "シクロアルカンの立体配座を視覚的に確認するツールです。",
+          path: "./cycloalkane.html"
+        },
+        {
+          title: "官能基・アルカン スペリングクイズ",
+          description: "官能基とアルカンの名称・スペリングを確認するクイズです。",
+          path: "./quiz.html"
+        },
+        {
+          title: "ラザフォード散乱ゲーム",
+          description: "ラザフォード散乱の仕組みを動かしながら学ぶツールです。",
+          path: "./rutherford.html"
+        },
+        {
+          title: "R/S配置判定プロセス生成",
+          description: "R/S配置を判定する手順を確認・生成するツールです。",
+          path: "./rs.html"
+        }
+      ]
     };
 
-    document.title = CONFIG.pageTitle;
-    document.getElementById("page-heading").textContent = CONFIG.heading;
-    document.getElementById("page-lead").textContent = CONFIG.lead;
-
-    const toggleBtn = document.getElementById("theme-toggle");
-    function applyTheme(theme) {
-      document.documentElement.setAttribute("data-theme", theme);
-      toggleBtn.textContent = theme === "dark" ? CONFIG.lightLabel : CONFIG.darkLabel;
+    function getSavedTheme() {
+      try {
+        const value = localStorage.getItem(CONFIG.storageKey);
+        return value === "light" || value === "dark" ? value : CONFIG.defaultTheme;
+      } catch (e) {
+        return CONFIG.defaultTheme;
+      }
     }
 
-    const savedTheme = localStorage.getItem(CONFIG.storageKey) || CONFIG.defaultTheme;
-    applyTheme(savedTheme);
+    function saveTheme(theme) {
+      try {
+        localStorage.setItem(CONFIG.storageKey, theme);
+      } catch (e) {
+        // ストレージ無効環境では保持せず表示切替のみ継続
+      }
+    }
 
-    toggleBtn.addEventListener("click", () => {
-      const current = document.documentElement.getAttribute("data-theme");
-      const next = current === "dark" ? "light" : "dark";
-      localStorage.setItem(CONFIG.storageKey, next);
-      applyTheme(next);
-    });
+    function applyMetaAndText() {
+      document.title = CONFIG.pageTitle;
+      const headingEl = document.getElementById("page-heading");
+      const leadEl = document.getElementById("page-lead");
+      const metaDesc = document.querySelector('meta[name="description"]');
+      const ogTitle = document.querySelector('meta[property="og:title"]');
+      const ogDesc = document.querySelector('meta[property="og:description"]');
+      const ogSite = document.querySelector('meta[property="og:site_name"]');
+
+      if (headingEl) headingEl.textContent = CONFIG.heading;
+      if (leadEl) leadEl.textContent = CONFIG.lead;
+      if (metaDesc) metaDesc.setAttribute("content", CONFIG.metaDescription);
+      if (ogTitle) ogTitle.setAttribute("content", CONFIG.pageTitle);
+      if (ogDesc) ogDesc.setAttribute("content", CONFIG.metaDescription);
+      if (ogSite) ogSite.setAttribute("content", CONFIG.siteName);
+    }
+
+    function renderTools() {
+      const root = document.getElementById("app-root");
+      if (!root) return;
+      root.textContent = "";
+      CONFIG.tools.forEach((tool) => {
+        const card = document.createElement("a");
+        card.className = "tool-card";
+        card.href = tool.path;
+
+        const title = document.createElement("h2");
+        title.className = "tool-title";
+        title.textContent = tool.title;
+
+        const desc = document.createElement("p");
+        desc.className = "tool-desc";
+        desc.textContent = tool.description;
+
+        card.appendChild(title);
+        card.appendChild(desc);
+        root.appendChild(card);
+      });
+    }
+
+    const toggleBtn = document.getElementById("theme-toggle");
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      if (toggleBtn) {
+        toggleBtn.textContent = theme === "dark" ? CONFIG.lightLabel : CONFIG.darkLabel;
+        toggleBtn.setAttribute("aria-pressed", theme === "light" ? "true" : "false");
+      }
+    }
+
+    applyMetaAndText();
+    renderTools();
+    applyTheme(getSavedTheme());
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        const next = current === "dark" ? "light" : "dark";
+        saveTheme(next);
+        applyTheme(next);
+      });
+    }
   </script>
 </body>
 </html>
