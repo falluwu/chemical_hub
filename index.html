@@ -255,7 +255,7 @@
       defaultTheme: "dark",
       lightLabel: "☀ ライト",
       darkLabel: "☾ ダーク",
-      storageKey: "chemical_hub_theme",
+      storageKey: "hub-theme",
       thumbnailAspectRatio: "600 / 384",
       eagerLoadCount: 3,
       emptyTitleFallback: "名称未設定",
@@ -307,10 +307,14 @@
       ]
     };
 
+    function isValidTheme(value) {
+      return value === "light" || value === "dark";
+    }
+
     function getSavedTheme() {
       try {
         const value = localStorage.getItem(CONFIG.storageKey);
-        return value === "light" || value === "dark" ? value : CONFIG.defaultTheme;
+        return isValidTheme(value) ? value : CONFIG.defaultTheme;
       } catch (e) {
         return CONFIG.defaultTheme;
       }
@@ -476,6 +480,18 @@
         applyTheme(next);
       });
     }
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === CONFIG.storageKey) {
+        applyTheme(isValidTheme(e.newValue) ? e.newValue : CONFIG.defaultTheme);
+      } else if (e.key === null) {
+        applyTheme(CONFIG.defaultTheme);
+      }
+    });
+
+    window.addEventListener("pageshow", () => {
+      applyTheme(getSavedTheme());
+    });
   </script>
 </body>
 </html>
