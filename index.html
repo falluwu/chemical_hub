@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>応用化学デジタル教材ハブ｜chemical_hub</title>
-  <meta name="description" content="物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集。シクロアルカンの立体配座、官能基とアルカンのスペリング確認、ラザフォード散乱、R/S配置判定などを収録しています。">
+  <meta name="description" content="物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集。化学ポテンシャル曲面 μ-P-T、軌道の立体モデル、シクロアルカンの立体配座、官能基とアルカンの綴りクイズ、ラザフォード散乱ギャンブル、R/S判定プロセス生成を収録しています。">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="chemical_hub">
   <meta property="og:title" content="応用化学デジタル教材ハブ｜chemical_hub">
-  <meta property="og:description" content="物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集。シクロアルカンの立体配座、官能基とアルカンのスペリング確認、ラザフォード散乱、R/S配置判定などを収録しています。">
+  <meta property="og:description" content="物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集。化学ポテンシャル曲面 μ-P-T、軌道の立体モデル、シクロアルカンの立体配座、官能基とアルカンの綴りクイズ、ラザフォード散乱ギャンブル、R/S判定プロセス生成を収録しています。">
   <meta property="og:url" content="https://falluwu.github.io/chemical_hub/">
   <link rel="canonical" href="https://falluwu.github.io/chemical_hub/">
   <link rel="icon" type="image/png" sizes="96x96" href="https://falluwu.github.io/favicon.png">
@@ -18,16 +18,21 @@
       --bg: #111827;
       --surface: #1f2937;
       --surface-hover: #273449;
+      --thumb-bg-start: #1e293b;
+      --thumb-bg-end: #0f172a;
       --fg: #f3f4f6;
       --muted: #cbd5e1;
       --border: #374151;
       --accent: #60a5fa;
+      --thumb-ratio: 600 / 384;
     }
 
     html[data-theme="light"] {
       --bg: #f9fafb;
       --surface: #ffffff;
       --surface-hover: #f1f5f9;
+      --thumb-bg-start: #e2e8f0;
+      --thumb-bg-end: #cbd5e1;
       --fg: #111827;
       --muted: #475569;
       --border: #cbd5e1;
@@ -48,7 +53,7 @@
     }
 
     header {
-      max-width: 960px;
+      max-width: 1080px;
       margin: 0 auto 24px;
       display: flex;
       justify-content: space-between;
@@ -66,7 +71,7 @@
     }
 
     main {
-      max-width: 960px;
+      max-width: 1080px;
       margin: 0 auto;
     }
 
@@ -97,35 +102,75 @@
 
     .tool-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
     }
 
     .tool-card {
-      display: block;
-      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       border: 1px solid var(--border);
       border-radius: 10px;
       background-color: var(--surface);
       color: var(--fg);
       text-decoration: none;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
     }
 
     .tool-card:hover {
       background-color: var(--surface-hover);
       border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .tool-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: var(--thumb-ratio);
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--thumb-bg-start), var(--thumb-bg-end));
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tool-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tool-thumb-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-size: clamp(2.5rem, 6vw, 4rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      user-select: none;
+    }
+
+    .tool-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
     }
 
     .tool-title {
-      margin: 0 0 8px;
-      font-size: 1.1rem;
+      margin: 0;
+      font-size: 1.08rem;
+      line-height: 1.4;
       color: var(--accent);
     }
 
     .tool-desc {
       margin: 0;
-      font-size: 0.95rem;
+      font-size: 0.93rem;
       color: var(--muted);
     }
   </style>
@@ -137,61 +182,127 @@
   </header>
 
   <main>
-    <p id="page-lead" class="lead">物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集です。シクロアルカンの立体配座、官能基とアルカンのスペリング確認、ラザフォード散乱、R/S配置判定などを収録しています。</p>
+    <p id="page-lead" class="lead">物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集です。化学ポテンシャル曲面 μ-P-T、軌道の立体モデル、シクロアルカンの立体配座、官能基とアルカンの綴りクイズ、ラザフォード散乱ギャンブル、R/S判定プロセス生成を収録しています。</p>
 
-    <!-- 既存のtools.js等によるカード描画やサムネイルを維持する場合は、以下のsection内の既存構造を残してください -->
     <section id="app-root" class="tool-grid" aria-label="ツール一覧">
-      <a class="tool-card" href="./cycloalkane.html">
-        <h2 class="tool-title">シクロアルカンの立体配座</h2>
-        <p class="tool-desc">シクロアルカンの立体配座を視覚的に確認するツールです。</p>
+      <a class="tool-card" href="mupt.html">
+        <div class="tool-thumb-wrap">
+          <img class="tool-thumb" src="mupt.jpg" alt="化学ポテンシャル曲面 μ-P-T" loading="eager" decoding="async">
+        </div>
+        <div class="tool-body">
+          <h2 class="tool-title">化学ポテンシャル曲面 μ-P-T</h2>
+          <p class="tool-desc">固体・液体・気体の曲面と、P-T・μ-T・μ-P の断面を見る</p>
+        </div>
       </a>
-      <a class="tool-card" href="./quiz.html">
-        <h2 class="tool-title">官能基・アルカン スペリングクイズ</h2>
-        <p class="tool-desc">官能基とアルカンの名称・スペリングを確認するクイズです。</p>
+      <a class="tool-card" href="orbitals.html">
+        <div class="tool-thumb-wrap">
+          <img class="tool-thumb" src="orbitals.jpg" alt="軌道の立体モデル" loading="eager" decoding="async">
+        </div>
+        <div class="tool-body">
+          <h2 class="tool-title">軌道の立体モデル</h2>
+          <p class="tool-desc">s・p・d・f 軌道と、σ・π 分子軌道の形を回して見る</p>
+        </div>
       </a>
-      <a class="tool-card" href="./rutherford.html">
-        <h2 class="tool-title">ラザフォード散乱ゲーム</h2>
-        <p class="tool-desc">ラザフォード散乱の仕組みを動かしながら学ぶツールです。</p>
+      <a class="tool-card" href="cycloalkane.html">
+        <div class="tool-thumb-wrap">
+          <img class="tool-thumb" src="cycloalkane.jpg" alt="シクロアルカンの立体配座" loading="eager" decoding="async">
+        </div>
+        <div class="tool-body">
+          <h2 class="tool-title">シクロアルカンの立体配座</h2>
+          <p class="tool-desc">炭素数4〜8の配座を回して見る</p>
+        </div>
       </a>
-      <a class="tool-card" href="./rs.html">
-        <h2 class="tool-title">R/S配置判定プロセス生成</h2>
-        <p class="tool-desc">R/S配置を判定する手順を確認・生成するツールです。</p>
+      <a class="tool-card" href="quiz.html">
+        <div class="tool-thumb-wrap">
+          <img class="tool-thumb" src="quiz.jpg" alt="官能基とアルカンの綴りクイズ" loading="lazy" decoding="async">
+        </div>
+        <div class="tool-body">
+          <h2 class="tool-title">官能基とアルカンの綴りクイズ</h2>
+          <p class="tool-desc">構造式を見て、官能基の名前やアルカンの綴りを選ぶ・入力して覚える</p>
+        </div>
+      </a>
+      <a class="tool-card" href="rutherford.html">
+        <div class="tool-thumb-wrap">
+          <img class="tool-thumb" src="rutherford.jpg" alt="ラザフォード散乱ギャンブル" loading="lazy" decoding="async">
+        </div>
+        <div class="tool-body">
+          <h2 class="tool-title">ラザフォード散乱ギャンブル</h2>
+          <p class="tool-desc">金箔でのα線散乱の確率で遊ぶパチンコ風ゲーム。角度と賭けを選んで当てる</p>
+        </div>
+      </a>
+      <a class="tool-card" href="rs.html">
+        <div class="tool-thumb-wrap">
+          <img class="tool-thumb" src="rs.jpg" alt="R/S判定プロセス生成" loading="lazy" decoding="async">
+        </div>
+        <div class="tool-body">
+          <h2 class="tool-title">R/S判定プロセス生成</h2>
+          <p class="tool-desc">置換基を配置すると、CIP順位の比較からR/S判定までを手順で表示。練習モードつき</p>
+        </div>
       </a>
     </section>
   </main>
 
+  <script src="tools.js"></script>
+
   <script>
-    // クローラーはJS実行前のHTMLを読むため、下の文言を変更する際はhead内タグとh1も同じ値に揃えてください
+    // クローラーはJS実行前のHTMLを読むため、サイト文言を変更する場合はhead内タグ・h1・初期ツール一覧も揃えてください
     const CONFIG = {
       siteName: "chemical_hub",
       pageTitle: "応用化学デジタル教材ハブ｜chemical_hub",
-      metaDescription: "物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集。シクロアルカンの立体配座、官能基とアルカンのスペリング確認、ラザフォード散乱、R/S配置判定などを収録しています。",
+      metaDescription: "物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集。化学ポテンシャル曲面 μ-P-T、軌道の立体モデル、シクロアルカンの立体配座、官能基とアルカンの綴りクイズ、ラザフォード散乱ギャンブル、R/S判定プロセス生成を収録しています。",
       heading: "応用化学デジタル教材ハブ",
-      lead: "物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集です。シクロアルカンの立体配座、官能基とアルカンのスペリング確認、ラザフォード散乱、R/S配置判定などを収録しています。",
+      lead: "物理化学・有機化学を視覚的に学べるブラウザ完結型ツール集です。化学ポテンシャル曲面 μ-P-T、軌道の立体モデル、シクロアルカンの立体配座、官能基とアルカンの綴りクイズ、ラザフォード散乱ギャンブル、R/S判定プロセス生成を収録しています。",
       defaultTheme: "dark",
       lightLabel: "☀ ライト",
       darkLabel: "☾ ダーク",
       storageKey: "chemical_hub_theme",
-      tools: [
+      thumbnailAspectRatio: "600 / 384",
+      eagerLoadCount: 3,
+      emptyTitleFallback: "名称未設定",
+      emptyInitialFallback: "?",
+      fieldAliases: {
+        title: ["title", "name", "label"],
+        desc: ["desc", "description", "summary", "text"],
+        path: ["path", "url", "href", "link", "file", "html"],
+        thumb: ["thumb", "thumbnail", "image", "img", "src", "jpg", "cover"]
+      },
+      // tools.js の構文エラーや読み込み失敗時のみ使用する予備データ
+      fallbackTools: [
+        {
+          title: "化学ポテンシャル曲面 μ-P-T",
+          desc: "固体・液体・気体の曲面と、P-T・μ-T・μ-P の断面を見る",
+          path: "mupt.html",
+          thumb: "mupt.jpg"
+        },
+        {
+          title: "軌道の立体モデル",
+          desc: "s・p・d・f 軌道と、σ・π 分子軌道の形を回して見る",
+          path: "orbitals.html",
+          thumb: "orbitals.jpg"
+        },
         {
           title: "シクロアルカンの立体配座",
-          description: "シクロアルカンの立体配座を視覚的に確認するツールです。",
-          path: "./cycloalkane.html"
+          desc: "炭素数4〜8の配座を回して見る",
+          path: "cycloalkane.html",
+          thumb: "cycloalkane.jpg"
         },
         {
-          title: "官能基・アルカン スペリングクイズ",
-          description: "官能基とアルカンの名称・スペリングを確認するクイズです。",
-          path: "./quiz.html"
+          title: "官能基とアルカンの綴りクイズ",
+          desc: "構造式を見て、官能基の名前やアルカンの綴りを選ぶ・入力して覚える",
+          path: "quiz.html",
+          thumb: "quiz.jpg"
         },
         {
-          title: "ラザフォード散乱ゲーム",
-          description: "ラザフォード散乱の仕組みを動かしながら学ぶツールです。",
-          path: "./rutherford.html"
+          title: "ラザフォード散乱ギャンブル",
+          desc: "金箔でのα線散乱の確率で遊ぶパチンコ風ゲーム。角度と賭けを選んで当てる",
+          path: "rutherford.html",
+          thumb: "rutherford.jpg"
         },
         {
-          title: "R/S配置判定プロセス生成",
-          description: "R/S配置を判定する手順を確認・生成するツールです。",
-          path: "./rs.html"
+          title: "R/S判定プロセス生成",
+          desc: "置換基を配置すると、CIP順位の比較からR/S判定までを手順で表示。練習モードつき",
+          path: "rs.html",
+          thumb: "rs.jpg"
         }
       ]
     };
@@ -213,8 +324,10 @@
       }
     }
 
-    function applyMetaAndText() {
+    function applyConfig() {
       document.title = CONFIG.pageTitle;
+      document.documentElement.style.setProperty("--thumb-ratio", CONFIG.thumbnailAspectRatio);
+
       const headingEl = document.getElementById("page-heading");
       const leadEl = document.getElementById("page-lead");
       const metaDesc = document.querySelector('meta[name="description"]');
@@ -230,25 +343,113 @@
       if (ogSite) ogSite.setAttribute("content", CONFIG.siteName);
     }
 
+    function isSafeUrl(url) {
+      if (typeof url !== "string") return false;
+      const trimmed = url.trim();
+      if (!trimmed) return false;
+      return !/^\s*(javascript|data|vbscript):/i.test(trimmed);
+    }
+
+    function pickField(obj, keys) {
+      if (!obj || typeof obj !== "object") return "";
+      for (let i = 0; i < keys.length; i += 1) {
+        const value = obj[keys[i]];
+        if (typeof value === "string" && value.trim() !== "") {
+          return value.trim();
+        }
+      }
+      return "";
+    }
+
+    function getInitialChar(text) {
+      const trimmed = typeof text === "string" ? text.trim() : "";
+      if (!trimmed) return CONFIG.emptyInitialFallback;
+      const chars = Array.from(trimmed);
+      return chars.length > 0 ? chars[0] : CONFIG.emptyInitialFallback;
+    }
+
+    function getExternalTools() {
+      if (typeof TOOLS !== "undefined" && Array.isArray(TOOLS)) {
+        return TOOLS;
+      }
+      if (typeof tools !== "undefined" && Array.isArray(tools)) {
+        return tools;
+      }
+      return null;
+    }
+
+    function createInitialThumb(titleText) {
+      const box = document.createElement("div");
+      box.className = "tool-thumb-fallback";
+      box.setAttribute("aria-hidden", "true");
+      box.textContent = getInitialChar(titleText);
+      return box;
+    }
+
     function renderTools() {
       const root = document.getElementById("app-root");
       if (!root) return;
+
+      const externalTools = getExternalTools();
+      if (externalTools === null) {
+        console.warn("tools.js の TOOLS 配列が見つかりませんでした。構文（カンマ抜け等）・パスを確認し、予備データで表示します。");
+      }
+      const list = externalTools !== null ? externalTools : CONFIG.fallbackTools;
+
       root.textContent = "";
-      CONFIG.tools.forEach((tool) => {
+      list.forEach((entry, index) => {
+        const titleText = pickField(entry, CONFIG.fieldAliases.title) || CONFIG.emptyTitleFallback;
+        const descText = pickField(entry, CONFIG.fieldAliases.desc);
+        const pathValue = pickField(entry, CONFIG.fieldAliases.path);
+        const thumbValue = pickField(entry, CONFIG.fieldAliases.thumb);
+
+        if (!isSafeUrl(pathValue)) {
+          console.warn("無効なリンクパスのためスキップしました:", entry);
+          return;
+        }
+
         const card = document.createElement("a");
         card.className = "tool-card";
-        card.href = tool.path;
+        card.href = pathValue;
 
-        const title = document.createElement("h2");
-        title.className = "tool-title";
-        title.textContent = tool.title;
+        const thumbWrap = document.createElement("div");
+        thumbWrap.className = "tool-thumb-wrap";
 
-        const desc = document.createElement("p");
-        desc.className = "tool-desc";
-        desc.textContent = tool.description;
+        if (isSafeUrl(thumbValue)) {
+          const img = document.createElement("img");
+          img.className = "tool-thumb";
+          img.alt = titleText;
+          img.loading = index < CONFIG.eagerLoadCount ? "eager" : "lazy";
+          img.decoding = "async";
+          img.addEventListener("error", () => {
+            thumbWrap.textContent = "";
+            thumbWrap.appendChild(createInitialThumb(titleText));
+          });
+          img.src = thumbValue;
+          if (img.complete && img.naturalWidth === 0) {
+            thumbWrap.appendChild(createInitialThumb(titleText));
+          } else {
+            thumbWrap.appendChild(img);
+          }
+        } else {
+          thumbWrap.appendChild(createInitialThumb(titleText));
+        }
 
-        card.appendChild(title);
-        card.appendChild(desc);
+        const body = document.createElement("div");
+        body.className = "tool-body";
+
+        const titleEl = document.createElement("h2");
+        titleEl.className = "tool-title";
+        titleEl.textContent = titleText;
+
+        const descEl = document.createElement("p");
+        descEl.className = "tool-desc";
+        descEl.textContent = descText;
+
+        body.appendChild(titleEl);
+        body.appendChild(descEl);
+        card.appendChild(thumbWrap);
+        card.appendChild(body);
         root.appendChild(card);
       });
     }
@@ -263,7 +464,7 @@
       }
     }
 
-    applyMetaAndText();
+    applyConfig();
     renderTools();
     applyTheme(getSavedTheme());
 
