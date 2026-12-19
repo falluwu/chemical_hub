@@ -3,26 +3,25 @@
 <title>シクロアルカンの立体配座</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-/* Layout: 上に炭素数、その下に配座の選択、残りすべてを3D表示に使う。機能は「選ぶ・回す・拡大縮小」だけ。 */
+/* Layout: 上に炭素数と配座、3D表示、その下にエネルギー図。図上の点をドラッグして配座を変える。 */
 :root{
   --bg:#eef1f4; --panel:#ffffff; --ink:#15202b; --muted:#5d6b79; --rule:#d5dce4; --soft:#e5e9ee; --plot:#fbfcfd;
-  --accent:#17324d; --onaccent:#ffffff;
+  --accent:#17324d; --onaccent:#ffffff; --hi:#d9480f; --curve:#1e7be0;
   --cC:#34414f; --cCh:#6f8194; --cH:#e9eef3; --cHs:#aebbc8; --bond:#7d8b99; --ring:#2a5f8f;
   --font:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0f151c; --panel:#161e27; --ink:#e8edf2; --muted:#93a1b0; --rule:#2a3541; --soft:#202a35; --plot:#111921;
-  --accent:#d7e3ef; --onaccent:#0f151c;
+  --accent:#d7e3ef; --onaccent:#0f151c; --hi:#ffa94d; --curve:#5aa9ff;
   --cC:#9db0c4; --cCh:#d7e3ef; --cH:#46576a; --cHs:#2c3a49; --bond:#6a7b8d; --ring:#7fb4e6; color-scheme:dark;}}
 :root[data-theme="dark"]{
   --bg:#0f151c; --panel:#161e27; --ink:#e8edf2; --muted:#93a1b0; --rule:#2a3541; --soft:#202a35; --plot:#111921;
-  --accent:#d7e3ef; --onaccent:#0f151c;
+  --accent:#d7e3ef; --onaccent:#0f151c; --hi:#ffa94d; --curve:#5aa9ff;
   --cC:#9db0c4; --cCh:#d7e3ef; --cH:#46576a; --cHs:#2c3a49; --bond:#6a7b8d; --ring:#7fb4e6; color-scheme:dark;}
 *{box-sizing:border-box}
-html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);margin:0;
-  padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
-.app{max-width:980px;margin:0 auto;height:100%;display:flex;flex-direction:column;gap:12px;min-height:0}
+  padding-block:14px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
+.app{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 h1{font-size:1.15rem;font-weight:700;margin:0;letter-spacing:.02em}
 .top{display:flex;flex-direction:column;gap:10px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
@@ -32,12 +31,31 @@ h1{font-size:1.15rem;font-weight:700;margin:0;letter-spacing:.02em}
 .seg button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .seg.sizes button{min-width:92px;text-align:center}
 .sizes small{display:block;font-size:.72rem;opacity:.75}
-.stage{position:relative;flex:1;min-height:300px;background:var(--plot);border:1px solid var(--rule);border-radius:10px;overflow:hidden;touch-action:none}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
-canvas:active{cursor:grabbing}
+.split{display:flex;gap:12px;align-items:stretch}
+.split>*{flex:1 1 0;min-width:0}
+.nwp{display:flex;flex-direction:column}
+@media(max-width:700px){.split{flex-direction:column}}
+.stage{position:relative;min-height:clamp(300px,46vh,460px);background:var(--plot);border:1px solid var(--rule);border-radius:10px;overflow:hidden;touch-action:none}
+canvas{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#cv:active{cursor:grabbing}
 .cap{position:absolute;left:14px;top:12px;pointer-events:none}
 .cap b{display:block;font-size:1.15rem}
 .cap span{font-size:.82rem;color:var(--muted)}
+.cap i{font-style:normal;font-weight:700;color:var(--hi);font-size:.95rem;display:block;margin-top:2px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.panel h2{font-size:.95rem;margin:0 0 6px}
+#ch{width:100%;height:340px;touch-action:none;cursor:ew-resize}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.legend button{font:inherit;font-size:.82rem;color:var(--ink);background:var(--panel);border:1px solid var(--rule);padding:4px 9px;border-radius:7px;cursor:pointer}
+.legend button b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--curve);color:#fff;font-size:.72rem;margin-right:5px}
+.legend button.max b{background:var(--hi)}
+.nbonds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.nbonds button{font:inherit;font-size:.82rem;color:var(--ink);background:var(--panel);border:1px solid var(--rule);padding:4px 9px;border-radius:7px;cursor:pointer}
+.nbonds button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+#nw{display:block;width:100%;flex:1;min-height:240px}
+.bar{font-size:.84rem;margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.note{font-size:.76rem;color:var(--muted);margin-top:8px}
 </style>
 <style>[hidden]{display:none!important}</style></head><body>
 <div class="app">
@@ -46,18 +64,166 @@ canvas:active{cursor:grabbing}
     <div class="seg sizes" id="sizes" role="group" aria-label="炭素数"></div>
     <div class="seg" id="confs" role="group" aria-label="配座"></div>
   </div>
+  <div class="split">
   <div class="stage" id="stage">
     <canvas id="cv" aria-label="分子の3Dモデル。ドラッグで回転、ホイールかピンチで拡大縮小"></canvas>
-    <div class="cap"><b id="capName"></b><span id="capSub"></span></div>
+    <div class="cap"><b id="capName"></b><span id="capSub"></span><i id="capE"></i></div>
+  </div>
+  <div class="panel nwp">
+    <h2>ニューマン投影(動かす結合を見る)</h2>
+    <div class="nbonds" id="nbonds" role="group" aria-label="見る結合"></div>
+    <canvas id="nw" aria-label="ニューマン投影式"></canvas>
+    <div class="note" id="nwNote"></div>
+  </div>
+  </div>
+  <div class="panel">
+    <h2>エネルギー図 — 点をドラッグして配座を変える</h2>
+    <canvas id="ch" aria-label="エネルギー図。点をドラッグして配座を変える"></canvas>
+    <div class="legend" id="legend"></div>
+    <ul class="bar" id="barr"></ul>
+    <div class="note">簡易力場(結合伸縮・角度・ねじれ・ファンデルワールス)による計算で、数値は目安です。シクロヘキサンは「いす形→半いす形→ねじれ舟形→舟形→…→いす形」の環反転の経路、シクロペンタンは折れ曲がりが平面を通って反転する経路(実際は擬回転で障壁ほぼ0)、他の環は選んだ配座から動かした経路を計算しています。<br>教科書の目安は、シクロヘキサンのねじれ舟形が約23、舟形が約30、半いす形が約45 kJ/mol です(本ツールは28・31・41)。シクロブタンの折れ曲がりの障壁は実験・計算で約6 kJ/mol(本ツールは約5)です。シクロオクタンの王冠形は、文献では舟-いす形よりわずかに不安定(平衡では少量)ですが、この簡易力場ではほぼ同じエネルギーになります。シクロヘプタンのいす形も、実際よりやや低めに出ます。</div>
   </div>
 </div>
 <script>
 var DATA={"4":[{"id":"puckered","name":"\u6298\u308c\u66f2\u304c\u308a\u5f62","E":31.97,"T":[22,-22,22,-22],"C":[[0.01,0.15,-1.07],[-1.07,-0.15,-0.01],[-0.01,0.15,1.07],[1.07,-0.15,0.01]],"H":[[0.01,-0.52,-1.95],[0.01,1.22,-1.38],[-1.38,-1.22,-0.01],[-1.95,0.52,-0.01],[-0.01,-0.52,1.95],[-0.01,1.22,1.38],[1.38,-1.22,0.01],[1.95,0.52,0.01]]}],"5":[{"id":"envelope","name":"\u5c01\u7b52\u5f62","E":10.94,"T":[40,-40,25,0,-25],"C":[[1.04,0.08,-0.78],[-0.41,-0.21,-1.2],[-1.25,0.26,-0.0],[-0.42,-0.21,1.2],[1.04,0.08,0.78]],"H":[[1.75,-0.65,-1.21],[1.35,1.07,-1.15],[-0.55,-1.3,-1.33],[-0.7,0.27,-2.15],[-2.28,-0.14,-0.0],[-1.33,1.37,-0.0],[-0.56,-1.3,1.33],[-0.7,0.27,2.15],[1.75,-0.65,1.21],[1.35,1.07,1.15]]},{"id":"halfchair","name":"\u534a\u3044\u3059\u5f62","E":10.99,"T":[44,-36,14,14,-36],"C":[[0.37,0.15,-1.23],[-1.02,-0.26,-0.72],[-1.02,0.26,0.72],[0.37,-0.15,1.23],[1.3,0.0,-0.0]],"H":[[0.7,-0.42,-2.11],[0.34,1.22,-1.53],[-1.12,-1.36,-0.73],[-1.85,0.14,-1.33],[-1.85,-0.14,1.33],[-1.12,1.36,0.73],[0.34,-1.22,1.53],[0.7,0.42,2.11],[1.96,-0.88,-0.1],[1.96,0.88,0.1]]}],"6":[{"id":"chair","name":"\u3044\u3059\u5f62","E":3.32,"T":[-54,54,-54,54,-54,54],"C":[[1.44,0.23,-0.37],[1.04,-0.23,1.06],[-0.4,0.23,1.43],[-1.44,-0.23,0.37],[-1.04,0.23,-1.06],[0.4,-0.23,-1.43]],"H":[[1.52,1.33,-0.39],[2.44,-0.16,-0.62],[1.76,0.16,1.8],[1.1,-1.33,1.13],[-0.43,1.33,1.51],[-0.68,-0.16,2.42],[-2.44,0.16,0.62],[-1.52,-1.33,0.39],[-1.1,1.33,-1.13],[-1.76,-0.16,-1.8],[0.68,0.16,-2.42],[0.43,-1.33,-1.51]]},{"id":"twistboat","name":"\u306d\u3058\u308c\u821f\u5f62","E":10.03,"T":[29,-59,29,29,-59,29],"C":[[0.69,0.36,-1.26],[1.53,-0.0,-0.0],[0.69,-0.36,1.26],[-0.69,0.36,1.26],[-1.53,-0.0,0.0],[-0.69,-0.36,-1.26]],"H":[[0.5,1.45,-1.28],[1.25,0.14,-2.18],[2.21,0.85,0.22],[2.21,-0.85,-0.22],[1.25,-0.14,2.18],[0.5,-1.45,1.28],[-0.5,1.45,1.28],[-1.25,0.14,2.18],[-2.21,0.85,-0.22],[-2.21,-0.85,0.22],[-1.25,-0.14,-2.18],[-0.5,-1.45,-1.28]]},{"id":"boat","name":"\u821f\u5f62","E":10.9,"T":[0,49,-49,0,49,-49],"C":[[0.0,0.4,-1.41],[-1.28,-0.2,-0.78],[-1.28,-0.2,0.78],[-0.0,0.4,1.41],[1.28,-0.2,0.78],[1.28,-0.2,-0.78]],"H":[[0.0,0.26,-2.51],[0.0,1.5,-1.25],[-1.4,-1.24,-1.15],[-2.17,0.33,-1.17],[-1.4,-1.24,1.15],[-2.17,0.33,1.17],[-0.0,0.26,2.51],[-0.0,1.5,1.25],[1.4,-1.24,1.15],[2.17,0.33,1.17],[1.4,-1.24,-1.15],[2.17,0.33,-1.17]]}],"7":[{"id":"twistchair","name":"\u306d\u3058\u308c\u3044\u3059\u5f62","E":8.54,"T":[-70,82,-37,-37,82,-70,55],"C":[[1.55,0.13,-0.76],[1.55,-0.13,0.76],[0.32,0.39,1.56],[-0.99,-0.39,1.28],[-1.78,-0.0,-0.0],[-0.99,0.39,-1.28],[0.32,-0.39,-1.56]],"H":[[1.68,1.21,-0.95],[2.46,-0.34,-1.18],[2.46,0.34,1.18],[1.68,-1.21,0.95],[0.18,1.47,1.42],[0.56,0.26,2.63],[-1.67,-0.29,2.14],[-0.76,-1.47,1.25],[-2.46,0.84,0.24],[-2.46,-0.84,-0.24],[-0.76,1.47,-1.25],[-1.67,0.29,-2.14],[0.56,-0.26,-2.63],[0.18,-1.47,-1.42]]},{"id":"chair","name":"\u3044\u3059\u5f62","E":9.23,"T":[0,-64,80,-62,62,-80,64],"C":[[-0.35,-0.42,-1.53],[-1.55,0.21,-0.78],[-1.55,0.21,0.78],[-0.35,-0.42,1.53],[1.02,0.27,1.31],[1.75,-0.11,-0.0],[1.02,0.27,-1.31]],"H":[[-0.28,-1.5,-1.32],[-0.58,-0.37,-2.61],[-2.46,-0.29,-1.13],[-1.67,1.25,-1.14],[-2.46,-0.29,1.13],[-1.67,1.25,1.14],[-0.28,-1.5,1.32],[-0.58,-0.37,2.61],[1.69,-0.03,2.14],[0.92,1.36,1.4],[1.96,-1.19,-0.0],[2.74,0.38,-0.0],[1.69,-0.03,-2.14],[0.92,1.36,-1.4]]},{"id":"twistboat","name":"\u306d\u3058\u308c\u821f\u5f62","E":12.16,"T":[-72,19,60,-43,-43,60,19],"C":[[-0.32,0.24,-1.66],[-1.46,0.48,-0.62],[-1.46,-0.48,0.62],[-0.32,-0.24,1.66],[0.92,0.58,1.19],[1.73,0.0,-0.0],[0.92,-0.58,-1.19]],"H":[[-0.75,-0.32,-2.51],[-0.0,1.2,-2.09],[-2.43,0.4,-1.13],[-1.44,1.52,-0.26],[-1.44,-1.52,0.26],[-2.43,-0.4,1.13],[-0.0,-1.2,2.09],[-0.75,0.32,2.51],[1.6,0.72,2.04],[0.6,1.6,0.93],[2.4,-0.79,0.37],[2.4,0.79,-0.37],[0.6,-1.6,-0.93],[1.6,-0.72,-2.04]]}],"8":[{"id":"boatchair","name":"\u821f-\u3044\u3059\u5f62","E":11.8,"T":[-64,99,-43,-63,63,43,-99,64],"C":[[1.22,0.31,-1.35],[1.96,0.09,0.0],[1.22,0.31,1.35],[0.01,-0.63,1.64],[-1.4,-0.07,1.33],[-1.61,0.7,-0.0],[-1.4,-0.07,-1.33],[0.01,-0.63,-1.64]],"H":[[0.93,1.37,-1.47],[1.97,0.14,-2.14],[2.85,0.75,0.0],[2.38,-0.94,0.0],[0.93,1.37,1.47],[1.97,0.14,2.14],[0.01,-0.88,2.72],[0.17,-1.61,1.16],[-1.67,0.62,2.14],[-2.14,-0.89,1.4],[-1.0,1.61,-0.0],[-2.65,1.08,-0.0],[-1.67,0.62,-2.14],[-2.14,-0.89,-1.4],[0.01,-0.88,-2.72],[0.17,-1.61,-1.16]]},{"id":"crown","name":"\u738b\u51a0\u5f62","E":12.17,"T":[84,-84,84,-84,84,-84,84,-84],"C":[[-1.1,0.29,-1.53],[-1.85,-0.29,-0.3],[-1.53,0.29,1.1],[-0.3,-0.29,1.85],[1.1,0.29,1.53],[1.85,-0.29,0.3],[1.53,0.29,-1.1],[0.3,-0.29,-1.85]],"H":[[-1.73,0.05,-2.41],[-1.07,1.39,-1.49],[-1.81,-1.39,-0.3],[-2.92,-0.05,-0.48],[-2.41,0.05,1.73],[-1.49,1.39,1.07],[-0.3,-1.39,1.81],[-0.48,-0.05,2.92],[1.73,0.05,2.41],[1.07,1.39,1.49],[1.81,-1.39,0.3],[2.92,-0.05,0.48],[2.41,0.05,-1.73],[1.49,1.39,-1.07],[0.3,-1.39,-1.81],[0.48,-0.05,-2.92]]},{"id":"boatboat","name":"\u821f-\u821f\u5f62","E":13.25,"T":[-51,-51,51,51,-51,-51,51,51],"C":[[1.9,-0.0,0.17],[1.03,-0.74,1.22],[-0.17,0.0,1.9],[-1.22,0.74,1.03],[-1.9,-0.0,-0.17],[-1.03,-0.74,-1.22],[0.17,0.0,-1.9],[1.22,0.74,-1.03]],"H":[[2.53,0.74,0.7],[2.61,-0.74,-0.25],[1.7,-1.07,2.03],[0.69,-1.7,0.82],[0.25,0.74,2.61],[-0.7,-0.74,2.53],[-0.82,1.7,0.69],[-2.03,1.07,1.7],[-2.53,0.74,-0.7],[-2.61,-0.74,0.25],[-1.7,-1.07,-2.03],[-0.69,-1.7,-0.82],[-0.25,0.74,-2.61],[0.7,-0.74,-2.53],[0.82,1.7,-0.69],[2.03,1.07,-1.7]]}]};
+/* ===== 簡易力場(結合伸縮・1,3距離による角度・3回対称ねじれ・vdW) + ねじれ角拘束つきの構造最適化 ===== */
+function dihedral(x,i,j,k,l,g){ /* IUPAC符号。gがあれば勾配(dφ/dx)を g[4][3] に返す */
+  var F=[x[3*i]-x[3*j],x[3*i+1]-x[3*j+1],x[3*i+2]-x[3*j+2]],
+      G=[x[3*j]-x[3*k],x[3*j+1]-x[3*k+1],x[3*j+2]-x[3*k+2]],
+      Hh=[x[3*l]-x[3*k],x[3*l+1]-x[3*k+1],x[3*l+2]-x[3*k+2]];
+  var A=cr(F,G),B=cr(Hh,G),A2=dt(A,A),B2=dt(B,B),Gn=Math.sqrt(dt(G,G));
+  if(A2<1e-12||B2<1e-12)return NaN;
+  var cs=dt(A,B),sn=dt(cr(B,A),G)/Gn,phi=Math.atan2(sn,cs);
+  if(g){
+    var FG=dt(F,G),HG=dt(Hh,G),q;
+    for(q=0;q<3;q++){
+      var dI=-Gn/A2*A[q],dL=Gn/B2*Hh0(B,q),dJ=Gn/A2*A[q]+FG/(A2*Gn)*A[q]-HG/(B2*Gn)*B[q],dK=-Gn/B2*B[q]-FG/(A2*Gn)*A[q]+HG/(B2*Gn)*B[q];
+      g[0][q]=dI;g[1][q]=dJ;g[2][q]=dK;g[3][q]=dL;
+    }
+  }
+  return phi;
+}
+function Hh0(B,q){return B[q];}
+function cr(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function dt(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function wrap(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;}
+
+function makeFF(n,bonds){ /* bonds: [i,j] のリスト。原子 0..n-1 が C、残りが H */
+  var N=3*n,i,j,adj=[];for(i=0;i<N;i++)adj.push([]);
+  bonds.forEach(function(b){adj[b[0]].push(b[1]);adj[b[1]].push(b[0]);});
+  var isC=function(a){return a<n;};
+  var r0=function(a,b){return (isC(a)&&isC(b))?1.53:1.10;};
+  var F={n:n,N:N,bonds:[],angles:[],tors:[],nb:[],isC:isC,kA:n===4?30:50,v3:n===4?0.4:0.2};
+  bonds.forEach(function(b){F.bonds.push([b[0],b[1],r0(b[0],b[1])]);});
+  for(j=0;j<N;j++)for(var p=0;p<adj[j].length;p++)for(var q=p+1;q<adj[j].length;q++){
+    var a=adj[j][p],c=adj[j][q],t;
+    if(isC(a)&&isC(c))t=111.0;else if(!isC(a)&&!isC(c))t=107.5;else t=109.5;
+    t*=Math.PI/180;var r1=r0(a,j),r2=r0(c,j);
+    F.angles.push([a,c,Math.sqrt(r1*r1+r2*r2-2*r1*r2*Math.cos(t))]);
+  }
+  bonds.forEach(function(b){
+    if(!(isC(b[0])&&isC(b[1])))return;
+    adj[b[0]].forEach(function(a){if(a===b[1])return;adj[b[1]].forEach(function(d){if(d===b[0]||d===a)return;F.tors.push([a,b[0],b[1],d]);});});
+  });
+  /* 結合間距離 */
+  for(i=0;i<N;i++){
+    var dist=[],qd=[i],h=0;for(j=0;j<N;j++)dist.push(-1);dist[i]=0;
+    while(h<qd.length){var u=qd[h++];adj[u].forEach(function(v){if(dist[v]<0){dist[v]=dist[u]+1;qd.push(v);}});}
+    for(j=i+1;j<N;j++){
+      if(dist[j]>=0&&dist[j]<3)continue;
+      var ci=isC(i),cj=isC(j),rm,ep;
+      if(ci&&cj){rm=3.8;ep=0.08;}else if(!ci&&!cj){rm=3.0;ep=0.03;}else{rm=3.4;ep=0.05;}
+      if(dist[j]===3)ep*=0.5;
+      F.nb.push([i,j,rm,ep]);
+    }
+  }
+  return F;
+}
+var KB=300;
+function energy(F,x,g,rs){ /* rs: {a:[i,j,k,l],t:target,K} */
+  var E=0,i,k,N3=x.length;
+  if(g)for(i=0;i<N3;i++)g[i]=0;
+  function pair(a,b,r,kk,r0){ /* 調和: kk*(r-r0)^2 */
+    var dx=x[3*a]-x[3*b],dy=x[3*a+1]-x[3*b+1],dz=x[3*a+2]-x[3*b+2],d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-9,df=d-r0;
+    E+=kk*df*df;
+    if(g){var f=2*kk*df/d;g[3*a]+=f*dx;g[3*a+1]+=f*dy;g[3*a+2]+=f*dz;g[3*b]-=f*dx;g[3*b+1]-=f*dy;g[3*b+2]-=f*dz;}
+  }
+  F.bonds.forEach(function(b){pair(b[0],b[1],0,KB,b[2]);});
+  F.angles.forEach(function(a){pair(a[0],a[1],0,F.kA,a[2]);});
+  F.nb.forEach(function(p){
+    var a=p[0],b=p[1],dx=x[3*a]-x[3*b],dy=x[3*a+1]-x[3*b+1],dz=x[3*a+2]-x[3*b+2],d2=dx*dx+dy*dy+dz*dz,d=Math.sqrt(d2);
+    var lo=0.55*p[2];if(d<lo){ /* 近すぎる所は直線で延長 */
+      var s=p[2]/lo,s6=Math.pow(s,6),e0=p[3]*(s6*s6-2*s6),de=p[3]*(-12*s6*s6+12*s6)/lo; /* dE/dr at lo */
+      E+=e0+de*(d-lo);if(g&&d>1e-9){var f=de/d;g[3*a]+=f*dx;g[3*a+1]+=f*dy;g[3*a+2]+=f*dz;g[3*b]-=f*dx;g[3*b+1]-=f*dy;g[3*b+2]-=f*dz;}return;}
+    var s2=Math.pow(p[2],6)/(d2*d2*d2);E+=p[3]*(s2*s2-2*s2);
+    if(g){var f=p[3]*(-12*s2*s2+12*s2)/d2;g[3*a]+=f*dx;g[3*a+1]+=f*dy;g[3*a+2]+=f*dz;g[3*b]-=f*dx;g[3*b+1]-=f*dy;g[3*b+2]-=f*dz;}
+  });
+  var gg=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+  F.tors.forEach(function(t){
+    var phi=dihedral(x,t[0],t[1],t[2],t[3],g?gg:null);if(phi!==phi)return;
+    E+=F.v3/2*(1+Math.cos(3*phi));
+    if(g){var dE=-1.5*F.v3*Math.sin(3*phi);for(k=0;k<4;k++){g[3*t[k]]+=dE*gg[k][0];g[3*t[k]+1]+=dE*gg[k][1];g[3*t[k]+2]+=dE*gg[k][2];}}
+  });
+  var Er=0;
+  if(rs&&rs.a){
+    var phi2=dihedral(x,rs.a[0],rs.a[1],rs.a[2],rs.a[3],g?gg:null);
+    if(phi2===phi2){var df=wrap(phi2-rs.t);Er=rs.K*df*df;E+=Er;
+      if(g){var dE2=2*rs.K*df;for(k=0;k<4;k++){g[3*rs.a[k]]+=dE2*gg[k][0];g[3*rs.a[k]+1]+=dE2*gg[k][1];g[3*rs.a[k]+2]+=dE2*gg[k][2];}}}
+  }
+  if(rs&&rs.ys){var yy=rs.ys;for(k=0;k<yy.atoms.length;k++){var ia=yy.atoms[k],dy=x[3*ia+1]-yy.t[k];Er+=yy.K*dy*dy;E+=yy.K*dy*dy;if(g)g[3*ia+1]+=2*yy.K*dy;}}
+  if(rs&&rs.fix){var fx=rs.fix;for(k=0;k<fx.atoms.length;k++){var ia=fx.atoms[k];for(var q=0;q<3;q++){var d3=x[3*ia+q]-fx.p[k][q];E+=fx.K*d3*d3;if(g)g[3*ia+q]+=2*fx.K*d3;}}}
+  energy.lastRestraint=Er;
+  return E;
+}
+function minimize(F,x,rs,maxIt){ /* FIRE */
+  var N3=x.length,v=new Array(N3).fill(0),g=new Array(N3),dt0=0.02,dtm=0.12,dtc=dt0,a=0.1,np=0,i,it;
+  energy(F,x,g,rs);
+  for(it=0;it<(maxIt||400);it++){
+    var P=0,vn=0,fn=0,fm=0;
+    for(i=0;i<N3;i++){var f=-g[i];P+=f*v[i];vn+=v[i]*v[i];fn+=f*f;if(Math.abs(f)>fm)fm=Math.abs(f);}
+    if(fm<0.02)break;
+    vn=Math.sqrt(vn);fn=Math.sqrt(fn);
+    if(P>0){for(i=0;i<N3;i++)v[i]=(1-a)*v[i]+a*vn*(-g[i])/fn;if(++np>5){dtc=Math.min(dtc*1.1,dtm);a*=0.99;}}
+    else{np=0;dtc*=0.5;a=0.1;for(i=0;i<N3;i++)v[i]=0;}
+    var mx=0;
+    for(i=0;i<N3;i++){v[i]+=dtc*(-g[i]);var s=v[i]*dtc;if(Math.abs(s)>mx)mx=Math.abs(s);}
+    var cap=mx>0.1?0.1/mx:1;
+    for(i=0;i<N3;i++)x[i]+=v[i]*dtc*cap;
+    energy(F,x,g,rs);
+  }
+  return it;
+}
+
+
 var NAMES={4:'シクロブタン',5:'シクロペンタン',6:'シクロヘキサン',7:'シクロヘプタン',8:'シクロオクタン'};
 var $=function(i){return document.getElementById(i);};
 var st={n:6,i:0,rx:0.35,ry:0.6,zoom:1};
 var cv=$('cv'),cx=cv.getContext('2d'),W=0,H=0,dpr=1,M=null;
+var D2R=Math.PI/180,KJ=4.184,QAMP=0.57;
+var FFc={},REF={},SCAN=null,KN=40;
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function flat(c){var x=[];c.C.forEach(function(p){x.push(p[0],p[1],p[2]);});c.H.forEach(function(p){x.push(p[0],p[1],p[2]);});return x;}
+function ringBonds(n){var b=[],i;for(i=0;i<n;i++){b.push([i,(i+1)%n]);b.push([i,n+2*i]);b.push([i,n+2*i+1]);}return b;}
+function ffOf(n){
+  if(FFc[n])return FFc[n];
+  var F=makeFF(n,ringBonds(n));
+  if(n!==4){F.kA=60;F.nb.forEach(function(p){if(p[0]>=n&&p[1]>=n)p[3]*=2;});}
+  return (FFc[n]=F);
+}
+function recenter(x){var N=x.length/3,i,a=0,b=0,c=0;for(i=0;i<N;i++){a+=x[3*i];b+=x[3*i+1];c+=x[3*i+2];}a/=N;b/=N;c/=N;for(i=0;i<N;i++){x[3*i]-=a;x[3*i+1]-=b;x[3*i+2]-=c;}}
+function ringTor(x,n){var t=[],i;for(i=0;i<n;i++)t.push(dihedral(x,(i+n-1)%n,i,(i+1)%n,(i+2)%n)/D2R);return t;}
+function sig(t){return t.map(Math.abs).sort(function(a,b){return a-b;});}
+function sigDiff(a,b){var s=0,i;for(i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length;}
+function loadRef(n){
+  if(REF[n])return;var F=ffOf(n),r={E:1e9,list:[]};
+  DATA[n].forEach(function(c){var x=flat(c);minimize(F,x,null,1500);var E=energy(F,x,null,null);r.list.push({name:c.name,E:E,sig:sig(ringTor(x,n))});if(E<r.E)r.E=E;});
+  REF[n]=r;
+}
+function nameOfX(n,x,extra){
+  var s=sig(ringTor(x,n)),best=null,bd=1e9;
+  REF[n].list.concat(extra||[]).forEach(function(c){var d=sigDiff(s,c.sig);if(d<bd){bd=d;best=c;}});
+  return bd<(n===5?25:9)?best.name:null;
+}
 function buildSizes(){
   var b=$('sizes');b.innerHTML='';
   [4,5,6,7,8].forEach(function(n){
@@ -72,36 +238,161 @@ function buildConfs(){
 function press(){
   Array.prototype.forEach.call($('sizes').children,function(e){e.setAttribute('aria-pressed',+e.getAttribute('data-n')===st.n?'true':'false');});
   Array.prototype.forEach.call($('confs').children,function(e){e.setAttribute('aria-pressed',+e.getAttribute('data-i')===st.i?'true':'false');});
-  var c=DATA[st.n][st.i];
-  $('capName').textContent=c.name;$('capSub').textContent=NAMES[st.n]+'(C'+st.n+'H'+(2*st.n)+')';
 }
+function stationName(S,x){return nameOfX(S.n,x,S.extra)||'中間構造';}
+function updateReadouts(){
+  if(typeof drawNewman==='function')try{drawNewman();}catch(e){}
+  if(!M||!SCAN)return;
+  var x=M.x,n=M.n,F=ffOf(n),E=Math.max(0,energy(F,x,null,null)-REF[n].E)*KJ;
+  M.E=E;
+  $('capName').textContent=(SCAN.done?stationName(SCAN,x):'')||'';
+  $('capSub').textContent=NAMES[n]+'(C'+n+'H'+(2*n)+')';
+  $('capE').textContent='相対エネルギー '+Math.round(E)+' kJ/mol';
+  drawChart();
+}
+/* ===== 経路の計算 ===== */
+function cpY(th,ph,sg){
+  var q2=QAMP*Math.sin(th*D2R),q3=QAMP*Math.cos(th*D2R),y=[],j;
+  for(j=0;j<6;j++)y.push(sg*(Math.sqrt(1/3)*q2*Math.cos(ph*D2R+2*Math.PI*j/3)+Math.sqrt(1/6)*q3*(j%2?-1:1)));
+  return y;
+}
+function mirror(x){var y=x.slice(),i;for(i=0;i<y.length;i+=3)y[i]=-y[i];return y;}
 function load(){
-  var c=DATA[st.n][st.i],n=st.n,at=[],bd=[],i,j;
-  for(i=0;i<n;i++)at.push({p:c.C[i],c:1});
-  for(i=0;i<2*n;i++)at.push({p:c.H[i],c:0});
-  for(i=0;i<n;i++){bd.push([i,(i+1)%n,1]);bd.push([i,n+2*i,0]);bd.push([i,n+2*i+1,0]);}
-  M={at:at,bd:bd};
+  var n=st.n;loadRef(n);
+  var c=DATA[n][n===6?0:st.i],x=flat(c),F=ffOf(n);minimize(F,x,null,1500);recenter(x);
+  M={n:n,x:x,x0:x.slice(),bd:ringBonds(n),E:0,k:0};
+  startScan();updateReadouts();
+}
+var BESTB={4:[0],7:[3,0,0],8:[3,0,0]};
+function cp5Y(ph,q){var y=[],j;for(j=0;j<5;j++)y.push(Math.sqrt(2/5)*q*Math.cos(ph*D2R+4*Math.PI*j/5));return y;}
+function startScan(){
+  var n=M.n,F=ffOf(n),S={F:F,env:{},done:false,id:(SCAN?SCAN.id+1:1),n:n,extra:[],prom:1.5,j:0,y:M.x0.slice()};
+  S.targets=null;
+  if(n===6){
+    S.mode='cp';S.atoms=[0,1,2,3,4,5];S.targets=[];var sg=M.x0[1]>0?1:-1,t,p;
+    for(t=0;t<=90;t+=3)S.targets.push(cpY(t,30,sg));
+    for(p=27;p>=-30;p-=3)S.targets.push(cpY(90,p,sg));
+    for(t=93;t<=180;t+=3)S.targets.push(cpY(t,-30,sg));
+  }else if(n===5){
+    /* 環の反転: 折れ曲がりを 1→0(平面)→-1 と動かす(出発点=選んだ配座) */
+    S.mode='cp';S.atoms=[0,1,2,3,4];S.targets=[];S.prom=1.5;
+    var yy=[0,1,2,3,4].map(function(i){return M.x0[3*i+1];}),mean=yy.reduce(function(a,b){return a+b;},0)/5;yy=yy.map(function(v){return v-mean;});
+    var q=Math.sqrt(yy.reduce(function(a,b){return a+b*b;},0))||0.4,best=0,bs=-1e9,ph;
+    for(ph=0;ph<360;ph++){var c=cp5Y(ph,1),d=0;for(var j=0;j<5;j++)d+=c[j]*yy[j];if(d>bs){bs=d;best=ph;}}
+    for(var u=0;u<=60;u++)S.targets.push(cp5Y(best,q*Math.cos(Math.PI*u/60)));
+  }else{
+    S.mode='dih';
+    var bb=(BESTB[n]&&BESTB[n][st.i])||0,a=[(bb+n-1)%n,bb,(bb+1)%n,(bb+2)%n],phi0=dihedral(M.x0,a[0],a[1],a[2],a[3])/D2R;
+    if(Math.abs(phi0)<1)phi0=phi0<0?-1:1;
+    S.a=a;S.phi0=phi0;S.nsteps=60;
+    var A=[bb,(bb+1)%n];S.fix={atoms:A,p:A.map(function(i){return [M.x0[3*i],M.x0[3*i+1],M.x0[3*i+2]];}),K:200};
+  }
+  S.KN=S.mode==='cp'?S.targets.length-1:S.nsteps;KN=S.KN;
+  SCAN=S;setTimeout(function(){tick(S);},0);
+}
+function tick(S){
+  if(S!==SCAN)return;
+  var t0=performance.now();
+  while(performance.now()-t0<14&&S.j<=S.KN){
+    var rs;
+    if(S.mode==='cp')rs={ys:{atoms:S.atoms,t:S.targets[S.j],K:300}};
+    else rs={a:S.a,t:S.phi0*(1-2*S.j/S.KN)*D2R,K:200,fix:S.fix};
+    minimize(S.F,S.y,rs,600);
+    S.env[S.j]={E:energy(S.F,S.y,null,rs)-energy.lastRestraint,x:S.y.slice()};S.j++;
+  }
+  if(S.j>S.KN){S.done=true;finishScan(S);jumpInitial();}
+  else setTimeout(function(){tick(S);},0);
+  drawChart();
+}
+function finishScan(S){
+  var ref=REF[S.n].E,E=[],k,i,KN=S.KN;
+  for(k=0;k<=KN;k++)E.push(S.env[k]?(S.env[k].E-ref)*KJ:99);
+  S.E=E;
+  /* 極値(プロミネンス 1.5 kJ/mol 以上)と両端 */
+  var cand=[];
+  for(i=1;i<KN;i++){
+    var isMin=E[i]<=E[i-1]&&E[i]<E[i+1]||E[i]<E[i-1]&&E[i]<=E[i+1],isMax=E[i]>=E[i-1]&&E[i]>E[i+1]||E[i]>E[i-1]&&E[i]>=E[i+1];
+    if(!isMin&&!isMax)continue;
+    var lo=i,hi=i,ext=E[i],Lm=E[i],Rm=E[i];
+    if(isMin){
+      while(lo>0){lo--;Lm=Math.max(Lm,E[lo]);if(E[lo]<E[i]-1e-9)break;}
+      while(hi<KN){hi++;Rm=Math.max(Rm,E[hi]);if(E[hi]<E[i]-1e-9)break;}
+      if(Math.min(Lm,Rm)-E[i]>S.prom)cand.push({k:i,E:E[i],type:'min'});
+    }else{
+      Lm=Rm=E[i];
+      while(lo>0){lo--;Lm=Math.min(Lm,E[lo]);if(E[lo]>E[i]+1e-9)break;}
+      while(hi<KN){hi++;Rm=Math.min(Rm,E[hi]);if(E[hi]>E[i]+1e-9)break;}
+      if(E[i]-Math.max(Lm,Rm)>S.prom)cand.push({k:i,E:E[i],type:'max'});
+    }
+  }
+  var pts=[{k:0,E:E[0],type:'min'}].concat(cand,[{k:KN,E:E[KN],type:'min'}]);
+    /* 隣り合う同種の極値は大きい(小さい)方だけ残す */
+  var cl=[];pts.forEach(function(p){var l=cl[cl.length-1];if(l&&l.type===p.type&&l.k!==0){if((p.type==='max'&&p.E>l.E)||(p.type==='min'&&p.E<l.E))cl[cl.length-1]=p;}else cl.push(p);});
+  /* 半いす形(遷移状態)の参照: 最初のいす形と最初の極小の間の山 */
+  if(S.n===6){var best=null;cl.forEach(function(p,q){if(p.type==='max'&&!best&&q>0)best=p;});
+    if(best)S.extra.push({name:'半いす形',sig:sig(ringTor(S.env[best.k].x,6))});}
+  cl.forEach(function(p){p.name=stationName(S,S.env[p.k].x);if(p.type==='max'&&(p.name==='中間構造'||S.n===5))p.name=S.n===5?'平面形':'遷移状態';});
+  S.st=cl;renderLegend(S);
+}
+function renderLegend(S){
+  var h='',b='',i;
+  S.st.forEach(function(p,q){h+='<button type="button" class="'+p.type+'" data-s="'+q+'"><b>'+(q+1)+'</b>'+p.name+' '+Math.round(p.E)+'</button>';});
+  $('legend').innerHTML=h;
+  var mins=S.st.filter(function(p){return p.type==='min';});
+  for(i=0;i+1<mins.length;i++){
+    var a=mins[i],c=mins[i+1],top=-1e9,q;for(q=a.k;q<=c.k;q++)top=Math.max(top,S.E[q]);
+    var f=top-a.E,r=top-c.E;
+    if(Math.max(f,r)<2)b+='<li><b>'+a.name+'</b> ⇄ <b>'+c.name+'</b>: 障壁 2 kJ/mol 未満(ほぼ自由に動く)</li>';
+    else b+='<li><b>'+a.name+'</b> → <b>'+c.name+'</b>: 障壁 '+Math.round(f)+' kJ/mol(逆向き '+Math.round(r)+')</li>';
+  }
+  $('barr').innerHTML=b;
+}
+/* ===== 図上で動かす ===== */
+function lerpX(S,k){
+  var i=Math.min(S.KN-1,Math.floor(k)),f=k-i,A=S.env[i].x,B=S.env[i+1].x,y=new Array(A.length),q;
+  for(q=0;q<A.length;q++)y[q]=A[q]+(B[q]-A[q])*f;
+  return y;
+}
+function applyK(k){
+  if(!M||!SCAN||!SCAN.done)return;
+  k=Math.max(0,Math.min(SCAN.KN,k));
+  M.x=lerpX(SCAN,k);M.k=k;recenter(M.x);updateReadouts();draw();
+}
+function jumpInitial(){
+  var S=SCAN;
+  if(S.mode==='cp'){
+    var want=DATA[6][st.i].name,hit=null;
+    S.st.forEach(function(p){if(p.name===want&&(!hit||(p.type==='min'&&want!=='舟形')||(p.type==='max'&&want==='舟形')))hit=hit||p;});
+    M.k=hit?hit.k:0;M.x=S.env[M.k].x.slice();
+  }else{M.k=0;M.x=S.env[0].x.slice();}
+  recenter(M.x);updateReadouts();draw();
 }
 function select(n,i){
-  if(n!==st.n){st.n=n;buildConfs();}
-  st.i=i;st.rx=0.35;st.ry=0.6;load();press();draw();
+  var same=(n===st.n&&n===6&&SCAN&&SCAN.done&&SCAN.n===6);
+  if(n!==st.n){st.n=n;nbond=0;buildConfs();buildNb();}
+  st.i=i;st.rx=0.35;st.ry=0.6;
+  if(same){jumpInitial();press();return;}
+  load();press();draw();
 }
+$('legend').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!SCAN||!SCAN.st)return;applyK(SCAN.st[+b.getAttribute('data-s')].k);});
+
+/* ===== 3D表示 ===== */
 function resize(){
   var r=$('stage').getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2);
-  W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);draw();
+  W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);draw();resizeChart();
 }
 function draw(){
   if(!M||!W)return;
   var x=cx;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
-  var cr=Math.cos(st.rx),sr=Math.sin(st.rx),cy=Math.cos(st.ry),sy=Math.sin(st.ry);
+  var cr=Math.cos(st.rx),sr=Math.sin(st.rx),cy=Math.cos(st.ry),sy=Math.sin(st.ry),X=M.x,n=M.n;
   var S=Math.min(W,H)/(6.2)*st.zoom,D=14,i,q=[];
-  for(i=0;i<M.at.length;i++){
-    var p=M.at[i].p,x1=p[0]*cy+p[2]*sy,z1=-p[0]*sy+p[2]*cy,y1=p[1];
+  for(i=0;i<X.length/3;i++){
+    var p=[X[3*i],X[3*i+1],X[3*i+2]],x1=p[0]*cy+p[2]*sy,z1=-p[0]*sy+p[2]*cy,y1=p[1];
     var y2=y1*cr-z1*sr,z2=y1*sr+z1*cr,f=D/(D-z2);
-    q.push({x:W/2+x1*f*S,y:H/2-y2*f*S,z:z2,f:f,c:M.at[i].c});
+    q.push({x:W/2+x1*f*S,y:H/2-y2*f*S,z:z2,f:f,c:i<n?1:0});
   }
   var items=[];
-  M.bd.forEach(function(b){var a=q[b[0]],c=q[b[1]];items.push({t:0,z:(a.z+c.z)/2,a:a,b:c,r:b[2]});});
+  M.bd.forEach(function(b){var a=q[b[0]],c=q[b[1]];items.push({t:0,z:(a.z+c.z)/2,a:a,b:c,r:(b[1]<n&&b[0]<n)});});
   q.forEach(function(a){items.push({t:1,z:a.z,a:a});});
   items.sort(function(u,v){return u.z-v.z;});
   var cC=css('--cC'),cCh=css('--cCh'),cH=css('--cH'),cHs=css('--cHs'),bond=css('--bond'),ring=css('--ring');
@@ -118,6 +409,125 @@ function draw(){
     }
   });
 }
+/* ===== エネルギー図(教科書風) ===== */
+var ch=$('ch'),cc=ch.getContext('2d'),CW=0,CH=340;
+function resizeChart(){var r=ch.getBoundingClientRect();CW=r.width;CH=r.height;ch.width=Math.round(CW*dpr);ch.height=Math.round(CH*dpr);drawChart();}
+function icon(c,cxp,cyp,w,xs,n,col){
+  var ry=0.35,rx=0.2,cr=Math.cos(rx),sr=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),P=[],i,sc=w/4.6;
+  for(i=0;i<n;i++){var px=xs[3*i],py=xs[3*i+1],pz=xs[3*i+2],x1=px*cy+pz*sy,z1=-px*sy+pz*cy,y2=py*cr-z1*sr,z2=py*sr+z1*cr;P.push({x:cxp+x1*sc,y:cyp-y2*sc,z:z2});}
+  var E=[];for(i=0;i<n;i++)E.push([P[i],P[(i+1)%n]]);
+  E.sort(function(a,b){return (a[0].z+a[1].z)-(b[0].z+b[1].z);});
+  c.lineCap='round';c.strokeStyle=col;
+  E.forEach(function(e){var d=(e[0].z+e[1].z)/2;c.lineWidth=2.2+Math.max(-0.8,Math.min(1,d*0.9))*1.8;c.beginPath();c.moveTo(e[0].x,e[0].y);c.lineTo(e[1].x,e[1].y);c.stroke();});
+}
+function drawChart(){
+  if(!M||!CW||!SCAN)return;
+  var c=cc,S=SCAN;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,CW,CH);
+  var compact=CW<560,PL=compact?58:74,PR=22,PT=compact?26:84,PB=compact?30:84,pw=CW-PL-PR,ph=CH-PT-PB;
+  var top=0,k,KN=S.KN;
+  for(k=0;k<=KN;k++)if(S.env[k]){var e=(S.env[k].E-REF[S.n].E)*KJ;if(e>top&&e<120)top=e;}
+  var ymax=Math.max(top*1.04,S.n===5||top<6?6:0);
+  var KN=S.KN;
+  var X=function(k){return PL+(k/KN)*pw;},Y=function(e){return PT+ph-Math.max(0,Math.min(e,ymax*1.02))/ymax*ph;};
+  var ink=css('--ink'),mut=css('--muted'),rule=css('--rule'),curve=css('--curve'),hi=css('--hi');
+  var y0=PT+ph;
+  /* エネルギー軸(青→赤のバー+矢印) */
+  var bx=PL-26,g=c.createLinearGradient(0,y0,0,PT-14);g.addColorStop(0,'#2a86ff');g.addColorStop(1,'#ff2d55');
+  c.fillStyle=g;c.fillRect(bx,PT-6,12,y0-PT+6);
+  c.beginPath();c.moveTo(bx-7,PT-6);c.lineTo(bx+6,PT-22);c.lineTo(bx+19,PT-6);c.closePath();c.fill();
+  c.save();c.translate(bx+6,(PT+y0)/2);c.rotate(-Math.PI/2);c.fillStyle='#fff';c.font='700 11px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Energy (kJ/mol)',0,0);c.restore();
+  /* x軸(矢印) */
+  c.strokeStyle=ink;c.lineWidth=2.2;c.beginPath();c.moveTo(bx+12,y0);c.lineTo(CW-PR+6,y0);c.stroke();
+  c.fillStyle=ink;c.beginPath();c.moveTo(CW-PR+14,y0);c.lineTo(CW-PR+5,y0-5);c.lineTo(CW-PR+5,y0+5);c.closePath();c.fill();
+  /* 目盛り: 各ステーションのエネルギー */
+  c.font='600 12px system-ui,sans-serif';c.textAlign='right';c.textBaseline='middle';
+  var ticks=[],lastY=1e9;
+  if(S.st){S.st.map(function(p){return Math.round(p.E);}).filter(function(v,i,a){return a.indexOf(v)===i;}).sort(function(a,b){return b-a;}).forEach(function(v){
+    var ty=Y(v);if(Math.abs(ty-lastY)<13)return;lastY=ty;
+    c.strokeStyle=rule;c.lineWidth=1;c.setLineDash([3,4]);c.beginPath();c.moveTo(bx+12,ty);c.lineTo(CW-PR,ty);c.stroke();c.setLineDash([]);
+    c.strokeStyle=ink;c.beginPath();c.moveTo(bx-4,ty);c.lineTo(bx+1,ty);c.stroke();c.fillStyle=ink;c.fillText(v,bx-8,ty);});}
+  /* 曲線 */
+  var keys=Object.keys(S.env).map(Number).filter(function(k){return k>=0&&k<=KN;}).sort(function(a,b){return a-b;});
+  if(keys.length){
+    c.beginPath();keys.forEach(function(k,i){var px=X(k),py=Y((S.env[k].E-REF[S.n].E)*KJ);if(i)c.lineTo(px,py);else c.moveTo(px,py);});
+    c.strokeStyle=curve;c.lineWidth=3.2;c.lineJoin='round';c.stroke();
+  }
+  /* ステーション(配座)のアイコンとラベル */
+  var cur=-1;
+  if(S.st){
+    var kk0=M.k;S.st.forEach(function(p,q){if(Math.abs(p.k-kk0)<=KN*0.02)cur=q;});
+    S.st.forEach(function(p,q){
+      var px=X(p.k),py=Y(p.E),up=p.type==='max',isCur=(q===cur);
+      c.fillStyle=up?hi:curve;c.beginPath();c.arc(px,py,compact?7:4,0,6.3);c.fill();
+      if(compact){c.fillStyle='#fff';c.font='700 10px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(q+1,px,py+.5);return;}
+      var lab=p.name,w=72,h=30,ix=Math.max(PL+w/2-6,Math.min(CW-PR-w/2+6,px)),icx,icy,lx,ly;
+      c.font='700 13px system-ui,sans-serif';c.textAlign='center';
+      if(up){ly=py-10;c.textBaseline='bottom';icy=ly-18-h/2;}
+      else{icy=py+14+h/2;ly=icy+h/2+4;c.textBaseline='top';}
+      icon(c,ix,icy,w,S.env[p.k].x,S.n,isCur?hi:ink);
+      c.fillStyle=isCur?hi:ink;c.fillText(lab,ix,ly);
+    });
+  }
+  /* 現在位置 */
+  var cxp=X(Math.max(0,Math.min(KN,M.k))),cyp=Y(M.E);
+  c.setLineDash([4,3]);c.strokeStyle=hi;c.lineWidth=1.3;c.beginPath();c.moveTo(cxp,PT-4);c.lineTo(cxp,y0);c.stroke();c.setLineDash([]);
+  c.fillStyle=hi;c.beginPath();c.arc(cxp,cyp,9,0,6.3);c.fill();c.strokeStyle='#fff';c.lineWidth=2.4;c.stroke();
+  if(!S.done){c.fillStyle=mut;c.textAlign='right';c.textBaseline='top';c.font='12px system-ui,sans-serif';c.fillText('計算中…',CW-PR,4);}
+}
+var cdrag=false;
+function chartK(e){var r=ch.getBoundingClientRect(),px=e.clientX-r.left,compact=CW<560,PL=compact?58:74,PR=22,K=SCAN?SCAN.KN:KN;return Math.max(0,Math.min(K,(px-PL)/(CW-PL-PR)*K));}
+ch.addEventListener('pointerdown',function(e){cdrag=true;ch.setPointerCapture(e.pointerId);applyK(chartK(e));});
+ch.addEventListener('pointermove',function(e){if(cdrag)applyK(chartK(e));});
+ch.addEventListener('pointerup',function(){cdrag=false;});ch.addEventListener('pointercancel',function(){cdrag=false;});
+
+
+/* ===== ニューマン投影: 選んだ環の結合 C(b)→C(b+1) を手前から見る ===== */
+var nbond=0,nw=$('nw'),nc=nw.getContext('2d');
+function buildNb(){var n=st.n,b=$('nbonds'),i,h='';for(i=0;i<n;i++)h+='<button type="button" data-b="'+i+'" aria-pressed="'+(i===nbond?'true':'false')+'">C'+(i+1)+'→C'+((i+1)%n+1)+'</button>';b.innerHTML=h;}
+$('nbonds').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;nbond=+b.getAttribute('data-b');buildNb();drawNewman();});
+function nvec(x,i){return [x[3*i],x[3*i+1],x[3*i+2]];}
+function vsub(a,b){return [a[0]-b[0],a[1]-b[1],a[2]-b[2]];}
+function vdot(a,b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
+function vcr(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}
+function vnorm(a){var l=Math.sqrt(vdot(a,a))||1;return [a[0]/l,a[1]/l,a[2]/l];}
+function drawNewman(){
+  if(!M)return;
+  var r=nw.getBoundingClientRect(),w=r.width,h=r.height;if(!w)return;
+  if(nw.width!==Math.round(w*dpr)||nw.height!==Math.round(h*dpr)){nw.width=Math.round(w*dpr);nw.height=Math.round(h*dpr);}
+  var c=nc,n=M.n,x=M.x,f=nbond%n,bk=(f+1)%n,prev=(f+n-1)%n,next=(bk+1)%n;
+  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+  var u=vnorm(vsub(nvec(x,bk),nvec(x,f)));
+  var ref=vsub(nvec(x,prev),nvec(x,f));ref=vnorm(vsub(ref,u.map(function(t){return t*vdot(ref,u);})));
+  var rt=vcr(u,ref);
+  function ang(a,from){var v=vsub(nvec(x,a),nvec(x,from)),X=vdot(v,rt),Y=vdot(v,ref);return Math.atan2(X,Y);} /* 上=0、時計回りが正 */
+  var cxp=w/2,cyp=h/2,R=Math.min(w,h)*0.23,L=R*1.65;
+  var ink=css('--ink'),mut=css('--muted'),plot=css('--plot'),ring=css('--ring'),hi=css('--hi');
+  function sub(from,skip){var o=[],t=0;for(var i=0;i<3*n;i++){if(i===skip)continue;}
+    return o;}
+  /* 置換基を集める */
+  function nbrs(a,other){var out=[],i;ringBonds(n).forEach(function(b){if(b[0]===a&&b[1]!==other)out.push(b[1]);else if(b[1]===a&&b[0]!==other)out.push(b[0]);});return out;}
+  var fr=nbrs(f,bk),bkn=nbrs(bk,f);
+  function lab(i){return i<n?'C'+(i+1):'H';}
+  function draw1(list,from,front){
+    list.forEach(function(a){
+      var t=ang(a,from),isC=a<n,dx=Math.sin(t),dy=-Math.cos(t);
+      c.lineCap='round';c.lineWidth=front?4:4;c.strokeStyle=isC?(front?hi:ring):(front?ink:mut);
+      c.globalAlpha=front?1:.9;
+      c.beginPath();
+      if(front){c.moveTo(cxp,cyp);c.lineTo(cxp+dx*L,cyp+dy*L);}else{c.moveTo(cxp+dx*R,cyp+dy*R);c.lineTo(cxp+dx*L,cyp+dy*L);}
+      c.stroke();c.globalAlpha=1;
+      var lx=cxp+dx*(L+15),ly=cyp+dy*(L+15);
+      c.fillStyle=isC?(front?hi:ring):ink;c.font=(isC?'700 ':'600 ')+'13px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(lab(a),lx,ly);
+    });
+  }
+  /* 後ろの結合 → 円 → 手前の結合の順に描く */
+  draw1(bkn,bk,false);
+  c.fillStyle=plot;c.beginPath();c.arc(cxp,cyp,R,0,6.3);c.fill();c.lineWidth=3;c.strokeStyle=ink;c.stroke();
+  draw1(fr,f,true);
+  c.fillStyle=ink;c.beginPath();c.arc(cxp,cyp,3,0,6.3);c.fill();
+  $('nwNote').textContent='C'+(f+1)+'(手前・オレンジ=環の炭素)から C'+(bk+1)+'(奥・円)を見たところ。上の図の点を動かすと連動して回ります。';
+}
+
 /* 操作: ドラッグで回転、ホイールとピンチで拡大縮小 */
 var ptr={},pd=0;
 cv.addEventListener('pointerdown',function(e){cv.setPointerCapture(e.pointerId);ptr[e.pointerId]=[e.clientX,e.clientY];pd=pdist();});
@@ -133,11 +543,11 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',function(e){e.preventDefault();st.zoom=Math.max(.5,Math.min(3,st.zoom*Math.exp(-e.deltaY*0.001)));draw();},{passive:false});
 $('sizes').addEventListener('click',function(e){var b=e.target.closest('button');if(b)select(+b.getAttribute('data-n'),0);});
 $('confs').addEventListener('click',function(e){var b=e.target.closest('button');if(b)select(st.n,+b.getAttribute('data-i'));});
-window.addEventListener('resize',resize);
-if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
-new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-buildSizes();buildConfs();load();press();resize();
-window.__cyc={select:select,st:st};
+window.addEventListener('resize',function(){resize();drawNewman();});
+if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){draw();drawChart();});
+new MutationObserver(function(){draw();drawChart();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+buildSizes();buildConfs();buildNb();load();press();resize();drawNewman();
+window.__cyc={select:select,st:st,applyK:applyK,get M(){return M;},get SCAN(){return SCAN;}};
 </script>
 
 </body></html>
