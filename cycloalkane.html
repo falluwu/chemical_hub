@@ -2,86 +2,130 @@
 <html lang="ja"><head><meta charset="utf-8"><script src="theme.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>シクロアルカンの立体配座</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="シクロアルカン(C4〜C8)の立体配座を3Dで観察し、エネルギー図の点をドラッグして配座を変えると、ニューマン投影も連動して変わる学習ツール。">
 <style>
-/* Layout: 上に炭素数と配座、3D表示、その下にエネルギー図。図上の点をドラッグして配座を変える。 */
+@import url("https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap");
+/* 構成: 3Dモデルとニューマン投影を一枚の観察窓に並べ、その下にエネルギー図。操作は枠のない一枚のシート。 */
 :root{
-  --bg:#eef1f4; --panel:#ffffff; --ink:#15202b; --muted:#5d6b79; --rule:#d5dce4; --soft:#e5e9ee; --plot:#fbfcfd;
-  --accent:#17324d; --onaccent:#ffffff; --hi:#d9480f; --curve:#1e7be0;
-  --cC:#34414f; --cCh:#6f8194; --cH:#e9eef3; --cHs:#aebbc8; --bond:#7d8b99; --ring:#2a5f8f;
-  --font:"Noto Sans JP","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+  --bg:#eef1f5; --panel:#ffffff; --ink:#121b27; --muted:#5b6878; --rule:#d9dfe7; --soft:#e7ebf1;
+  --hi:#d9480f; --curve:#1e7be0;
+  --s-bg:#fbfcfe; --s-ink:#121b27; --s-mut:#5b6878; --s-line:rgba(18,27,39,.14); --s-hov:rgba(18,27,39,.07);
+  --cC:#34414f; --cCh:#6f8194; --cH:#f4f7fa; --cHs:#9fb0c1; --bond:#7d8b99; --ring:#2a5f8f;
+  --font:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo","Noto Sans JP",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0f151c; --panel:#161e27; --ink:#e8edf2; --muted:#93a1b0; --rule:#2a3541; --soft:#202a35; --plot:#111921;
-  --accent:#d7e3ef; --onaccent:#0f151c; --hi:#ffa94d; --curve:#5aa9ff;
-  --cC:#9db0c4; --cCh:#d7e3ef; --cH:#46576a; --cHs:#2c3a49; --bond:#6a7b8d; --ring:#7fb4e6; color-scheme:dark;}}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a0f15; --panel:#121a23; --ink:#e8edf3; --muted:#94a1b2; --rule:#26313e; --soft:#1b2531;
+    --hi:#ffa94d; --curve:#5aa9ff;
+    --s-bg:#0c1117; --s-ink:#e6ebf2; --s-mut:#8d9aab; --s-line:rgba(255,255,255,.18); --s-hov:rgba(255,255,255,.12);
+    --cC:#9db0c4; --cCh:#d7e3ef; --cH:#46576a; --cHs:#2c3a49; --bond:#6a7b8d; --ring:#7fb4e6; color-scheme:dark;
+  }
+}
 :root[data-theme="dark"]{
-  --bg:#0f151c; --panel:#161e27; --ink:#e8edf2; --muted:#93a1b0; --rule:#2a3541; --soft:#202a35; --plot:#111921;
-  --accent:#d7e3ef; --onaccent:#0f151c; --hi:#ffa94d; --curve:#5aa9ff;
-  --cC:#9db0c4; --cCh:#d7e3ef; --cH:#46576a; --cHs:#2c3a49; --bond:#6a7b8d; --ring:#7fb4e6; color-scheme:dark;}
+  --bg:#0a0f15; --panel:#121a23; --ink:#e8edf3; --muted:#94a1b2; --rule:#26313e; --soft:#1b2531;
+  --hi:#ffa94d; --curve:#5aa9ff;
+  --s-bg:#0c1117; --s-ink:#e6ebf2; --s-mut:#8d9aab; --s-line:rgba(255,255,255,.18); --s-hov:rgba(255,255,255,.12);
+  --cC:#9db0c4; --cCh:#d7e3ef; --cH:#46576a; --cHs:#2c3a49; --bond:#6a7b8d; --ring:#7fb4e6; color-scheme:dark;
+}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--font);margin:0;
-  padding-block:14px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
-.app{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
-h1{font-size:1.15rem;font-weight:700;margin:0;letter-spacing:.02em}
-.top{display:flex;flex-direction:column;gap:10px}
-.seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button{font:inherit;font-size:.95rem;color:var(--ink);background:var(--panel);border:1px solid var(--rule);
-  padding:8px 14px;border-radius:8px;cursor:pointer;min-height:40px}
-.seg button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
-.seg button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.seg.sizes button{min-width:92px;text-align:center}
-.sizes small{display:block;font-size:.72rem;opacity:.75}
-.split{display:flex;gap:12px;align-items:stretch}
-.split>*{flex:1 1 0;min-width:0}
-.nwp{display:flex;flex-direction:column}
-@media(max-width:700px){.split{flex-direction:column}}
-.stage{position:relative;min-height:clamp(300px,46vh,460px);background:var(--plot);border:1px solid var(--rule);border-radius:10px;overflow:hidden;touch-action:none}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:14px/1.7 var(--font);margin:0;
+  padding-block:18px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.app{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.stage button:focus-visible,.chartbox button:focus-visible{outline-color:var(--s-ink)}
+canvas:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+header{margin-bottom:0}
+h1{font-size:19px;line-height:1.3;margin:0;font-weight:700;letter-spacing:.02em}
+.lede{margin:2px 0 0;color:var(--muted);font-size:13px}
+
+/* 操作シート */
+.sheet>section{padding:14px 0;border-top:1px solid var(--rule)}
+.sheet>section:first-child{border-top:0;padding-top:0}
+.label{font-size:12.5px;color:var(--muted);margin:0 0 8px;font-weight:700}
+.controls{display:flex;flex-wrap:wrap;gap:14px 36px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:9px;background:var(--soft)}
+.seg button{border:0;background:none;padding:6px 14px;font-size:13.5px;border-radius:6px;color:var(--muted);font-weight:500;line-height:1.4;min-height:36px}
+.seg button:hover:not([aria-pressed="true"]){color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.sizes small{display:block;font-size:10.5px;font-weight:400;opacity:.8;line-height:1.3}
+.seg.sizes button{min-width:84px;text-align:center}
+
+/* 観察窓: 3Dとニューマン投影 */
+.stage-wrap{display:flex;background:var(--s-bg);color:var(--s-ink);border:1px solid var(--s-line);border-radius:14px;overflow:hidden;min-width:0}
+.stage-wrap>*{flex:1 1 0;min-width:0}
+.stage{position:relative;min-height:clamp(320px,46vh,460px);touch-action:none}
 canvas{display:block}
-#cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#cv{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
 #cv:active{cursor:grabbing}
 .cap{position:absolute;left:14px;top:12px;pointer-events:none}
-.cap b{display:block;font-size:1.15rem}
-.cap span{font-size:.82rem;color:var(--muted)}
-.cap i{font-style:normal;font-weight:700;color:var(--hi);font-size:.95rem;display:block;margin-top:2px}
-.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
-.panel h2{font-size:.95rem;margin:0 0 6px}
+.cap b{display:block;font-size:17px;line-height:1.4}
+.cap span{font-size:12.5px;color:var(--s-mut)}
+.cap i{font-style:normal;font-weight:700;color:var(--hi);font-size:14px;display:block;margin-top:2px;font-family:var(--mono)}
+.nwp{display:flex;flex-direction:column;border-left:1px solid var(--s-line);padding:12px 14px 12px}
+.nwp h2,.chartbox h2{font-size:12.5px;font-weight:700;margin:0 0 8px;color:var(--s-mut)}
+.nbonds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.nbonds button{border:1px solid var(--s-line);background:none;border-radius:8px;padding:2px 10px;font-size:12.5px;color:var(--s-ink)}
+.nbonds button:hover{background:var(--s-hov)}
+.nbonds button[aria-pressed="true"]{background:var(--s-ink);color:var(--s-bg);border-color:var(--s-ink);font-weight:700}
+#nw{display:block;width:100%;flex:1;min-height:220px}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.nwp .note{color:var(--s-mut);margin-top:6px}
+@media(max-width:700px){
+  .stage-wrap{flex-direction:column}
+  .nwp{border-left:0;border-top:1px solid var(--s-line)}
+  .stage{min-height:clamp(260px,42vh,380px)}
+}
+
+/* エネルギー図 */
+.chartbox{background:var(--s-bg);color:var(--s-ink);border:1px solid var(--s-line);border-radius:14px;padding:12px 14px 6px}
 #ch{width:100%;height:340px;touch-action:none;cursor:ew-resize}
-.legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
-.legend button{font:inherit;font-size:.82rem;color:var(--ink);background:var(--panel);border:1px solid var(--rule);padding:4px 9px;border-radius:7px;cursor:pointer}
-.legend button b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--curve);color:#fff;font-size:.72rem;margin-right:5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px}
+.legend button{border:1px solid var(--rule);background:none;border-radius:8px;padding:3px 10px;font-size:12.5px;display:inline-flex;align-items:center}
+.legend button:hover{border-color:var(--muted)}
+.legend button b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--curve);color:#fff;font-size:11px;margin-right:6px}
 .legend button.max b{background:var(--hi)}
-.nbonds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.nbonds button{font:inherit;font-size:.82rem;color:var(--ink);background:var(--panel);border:1px solid var(--rule);padding:4px 9px;border-radius:7px;cursor:pointer}
-.nbonds button[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
-#nw{display:block;width:100%;flex:1;min-height:240px}
-.bar{font-size:.84rem;margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
-.note{font-size:.76rem;color:var(--muted);margin-top:8px}
+.bar{font-size:13px;margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.bar:empty{display:none}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 <style>[hidden]{display:none!important}</style></head><body>
+
 <div class="app">
-  <div class="top">
+  <header>
     <h1>シクロアルカンの立体配座</h1>
-    <div class="seg sizes" id="sizes" role="group" aria-label="炭素数"></div>
-    <div class="seg" id="confs" role="group" aria-label="配座"></div>
+    <p class="lede">環の大きさと配座を選び、エネルギー図の点を動かして形の変化を確かめます。</p>
+  </header>
+  <div class="controls">
+    <div><p class="label">炭素数</p><div class="seg sizes" id="sizes" role="group" aria-label="炭素数"></div></div>
+    <div><p class="label">配座</p><div class="seg" id="confs" role="group" aria-label="配座"></div></div>
   </div>
-  <div class="split">
-  <div class="stage" id="stage">
-    <canvas id="cv" aria-label="分子の3Dモデル。ドラッグで回転、ホイールかピンチで拡大縮小"></canvas>
-    <div class="cap"><b id="capName"></b><span id="capSub"></span><i id="capE"></i></div>
+  <div class="stage-wrap">
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="分子の3Dモデル。ドラッグで回転、ホイールかピンチで拡大縮小"></canvas>
+      <div class="cap"><b id="capName"></b><span id="capSub"></span><i id="capE"></i></div>
+    </div>
+    <div class="nwp">
+      <h2>ニューマン投影(動かす結合を見る)</h2>
+      <div class="nbonds" id="nbonds" role="group" aria-label="見る結合"></div>
+      <canvas id="nw" aria-label="ニューマン投影式"></canvas>
+      <div class="note" id="nwNote"></div>
+    </div>
   </div>
-  <div class="panel nwp">
-    <h2>ニューマン投影(動かす結合を見る)</h2>
-    <div class="nbonds" id="nbonds" role="group" aria-label="見る結合"></div>
-    <canvas id="nw" aria-label="ニューマン投影式"></canvas>
-    <div class="note" id="nwNote"></div>
-  </div>
-  </div>
-  <div class="panel">
+  <div class="chartbox">
     <h2>エネルギー図 — 点をドラッグして配座を変える</h2>
     <canvas id="ch" aria-label="エネルギー図。点をドラッグして配座を変える"></canvas>
-    <div class="legend" id="legend"></div>
-    <ul class="bar" id="barr"></ul>
-    <div class="note">簡易力場(結合伸縮・角度・ねじれ・ファンデルワールス)による計算で、数値は目安です。シクロヘキサンは「いす形→半いす形→ねじれ舟形→舟形→…→いす形」の環反転の経路、シクロペンタンは折れ曲がりが平面を通って反転する経路(実際は擬回転で障壁ほぼ0)、他の環は選んだ配座から動かした経路を計算しています。<br>教科書の目安は、シクロヘキサンのねじれ舟形が約23、舟形が約30、半いす形が約45 kJ/mol です(本ツールは28・31・41)。シクロブタンの折れ曲がりの障壁は実験・計算で約6 kJ/mol(本ツールは約5)です。シクロオクタンの王冠形は、文献では舟-いす形よりわずかに不安定(平衡では少量)ですが、この簡易力場ではほぼ同じエネルギーになります。シクロヘプタンのいす形も、実際よりやや低めに出ます。</div>
+  </div>
+  <div class="sheet">
+    <section>
+      <div class="legend" id="legend"></div>
+      <ul class="bar" id="barr"></ul>
+    </section>
+    <section>
+      <div class="note">簡易力場(結合伸縮・角度・ねじれ・ファンデルワールス)による計算で、数値は目安です。シクロヘキサンは「いす形→半いす形→ねじれ舟形→舟形→…→いす形」の環反転の経路、シクロペンタンは折れ曲がりが平面を通って反転する経路(実際は擬回転で障壁ほぼ0)、他の環は選んだ配座から動かした経路を計算しています。<br>教科書の目安は、シクロヘキサンのねじれ舟形が約23、舟形が約30、半いす形が約45 kJ/mol です(本ツールは28・31・41)。シクロブタンの折れ曲がりの障壁は実験・計算で約6 kJ/mol(本ツールは約5)です。シクロオクタンの王冠形は、文献では舟-いす形よりわずかに不安定(平衡では少量)ですが、この簡易力場ではほぼ同じエネルギーになります。シクロヘプタンのいす形も、実際よりやや低めに出ます。</div>
+    </section>
   </div>
 </div>
 <script>
@@ -201,6 +245,7 @@ var st={n:6,i:0,rx:0.35,ry:0.6,zoom:1};
 var cv=$('cv'),cx=cv.getContext('2d'),W=0,H=0,dpr=1,M=null;
 var D2R=Math.PI/180,KJ=4.184,QAMP=0.57;
 var FFc={},REF={},SCAN=null,KN=40;
+var CF=getComputedStyle(document.documentElement).getPropertyValue('--font')||'system-ui,sans-serif';
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function flat(c){var x=[];c.C.forEach(function(p){x.push(p[0],p[1],p[2]);});c.H.forEach(function(p){x.push(p[0],p[1],p[2]);});return x;}
 function ringBonds(n){var b=[],i;for(i=0;i<n;i++){b.push([i,(i+1)%n]);b.push([i,n+2*i]);b.push([i,n+2*i+1]);}return b;}
@@ -429,18 +474,18 @@ function drawChart(){
   var ymax=Math.max(top*1.04,S.n===5||top<6?6:0);
   var KN=S.KN;
   var X=function(k){return PL+(k/KN)*pw;},Y=function(e){return PT+ph-Math.max(0,Math.min(e,ymax*1.02))/ymax*ph;};
-  var ink=css('--ink'),mut=css('--muted'),rule=css('--rule'),curve=css('--curve'),hi=css('--hi');
+  var ink=css('--s-ink'),mut=css('--s-mut'),rule=css('--s-line'),curve=css('--curve'),hi=css('--hi');
   var y0=PT+ph;
   /* エネルギー軸(青→赤のバー+矢印) */
   var bx=PL-26,g=c.createLinearGradient(0,y0,0,PT-14);g.addColorStop(0,'#2a86ff');g.addColorStop(1,'#ff2d55');
   c.fillStyle=g;c.fillRect(bx,PT-6,12,y0-PT+6);
   c.beginPath();c.moveTo(bx-7,PT-6);c.lineTo(bx+6,PT-22);c.lineTo(bx+19,PT-6);c.closePath();c.fill();
-  c.save();c.translate(bx+6,(PT+y0)/2);c.rotate(-Math.PI/2);c.fillStyle='#fff';c.font='700 11px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Energy (kJ/mol)',0,0);c.restore();
+  c.save();c.translate(bx+6,(PT+y0)/2);c.rotate(-Math.PI/2);c.fillStyle='#fff';c.font='700 11px '+CF;c.textAlign='center';c.textBaseline='middle';c.fillText('Energy (kJ/mol)',0,0);c.restore();
   /* x軸(矢印) */
   c.strokeStyle=ink;c.lineWidth=2.2;c.beginPath();c.moveTo(bx+12,y0);c.lineTo(CW-PR+6,y0);c.stroke();
   c.fillStyle=ink;c.beginPath();c.moveTo(CW-PR+14,y0);c.lineTo(CW-PR+5,y0-5);c.lineTo(CW-PR+5,y0+5);c.closePath();c.fill();
   /* 目盛り: 各ステーションのエネルギー */
-  c.font='600 12px system-ui,sans-serif';c.textAlign='right';c.textBaseline='middle';
+  c.font='600 12px '+CF;c.textAlign='right';c.textBaseline='middle';
   var ticks=[],lastY=1e9;
   if(S.st){S.st.map(function(p){return Math.round(p.E);}).filter(function(v,i,a){return a.indexOf(v)===i;}).sort(function(a,b){return b-a;}).forEach(function(v){
     var ty=Y(v);if(Math.abs(ty-lastY)<13)return;lastY=ty;
@@ -459,9 +504,9 @@ function drawChart(){
     S.st.forEach(function(p,q){
       var px=X(p.k),py=Y(p.E),up=p.type==='max',isCur=(q===cur);
       c.fillStyle=up?hi:curve;c.beginPath();c.arc(px,py,compact?7:4,0,6.3);c.fill();
-      if(compact){c.fillStyle='#fff';c.font='700 10px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(q+1,px,py+.5);return;}
+      if(compact){c.fillStyle='#fff';c.font='700 10px '+CF;c.textAlign='center';c.textBaseline='middle';c.fillText(q+1,px,py+.5);return;}
       var lab=p.name,w=72,h=30,ix=Math.max(PL+w/2-6,Math.min(CW-PR-w/2+6,px)),icx,icy,lx,ly;
-      c.font='700 13px system-ui,sans-serif';c.textAlign='center';
+      c.font='700 13px '+CF;c.textAlign='center';
       if(up){ly=py-10;c.textBaseline='bottom';icy=ly-18-h/2;}
       else{icy=py+14+h/2;ly=icy+h/2+4;c.textBaseline='top';}
       icon(c,ix,icy,w,S.env[p.k].x,S.n,isCur?hi:ink);
@@ -472,7 +517,7 @@ function drawChart(){
   var cxp=X(Math.max(0,Math.min(KN,M.k))),cyp=Y(M.E);
   c.setLineDash([4,3]);c.strokeStyle=hi;c.lineWidth=1.3;c.beginPath();c.moveTo(cxp,PT-4);c.lineTo(cxp,y0);c.stroke();c.setLineDash([]);
   c.fillStyle=hi;c.beginPath();c.arc(cxp,cyp,9,0,6.3);c.fill();c.strokeStyle='#fff';c.lineWidth=2.4;c.stroke();
-  if(!S.done){c.fillStyle=mut;c.textAlign='right';c.textBaseline='top';c.font='12px system-ui,sans-serif';c.fillText('計算中…',CW-PR,4);}
+  if(!S.done){c.fillStyle=mut;c.textAlign='right';c.textBaseline='top';c.font='12px '+CF;c.fillText('計算中…',CW-PR,4);}
 }
 var cdrag=false;
 function chartK(e){var r=ch.getBoundingClientRect(),px=e.clientX-r.left,compact=CW<560,PL=compact?58:74,PR=22,K=SCAN?SCAN.KN:KN;return Math.max(0,Math.min(K,(px-PL)/(CW-PL-PR)*K));}
@@ -501,7 +546,7 @@ function drawNewman(){
   var rt=vcr(u,ref);
   function ang(a,from){var v=vsub(nvec(x,a),nvec(x,from)),X=vdot(v,rt),Y=vdot(v,ref);return Math.atan2(X,Y);} /* 上=0、時計回りが正 */
   var cxp=w/2,cyp=h/2,R=Math.min(w,h)*0.23,L=R*1.65;
-  var ink=css('--ink'),mut=css('--muted'),plot=css('--plot'),ring=css('--ring'),hi=css('--hi');
+  var ink=css('--s-ink'),mut=css('--s-mut'),plot=css('--s-bg'),ring=css('--ring'),hi=css('--hi');
   function sub(from,skip){var o=[],t=0;for(var i=0;i<3*n;i++){if(i===skip)continue;}
     return o;}
   /* 置換基を集める */
@@ -517,7 +562,7 @@ function drawNewman(){
       if(front){c.moveTo(cxp,cyp);c.lineTo(cxp+dx*L,cyp+dy*L);}else{c.moveTo(cxp+dx*R,cyp+dy*R);c.lineTo(cxp+dx*L,cyp+dy*L);}
       c.stroke();c.globalAlpha=1;
       var lx=cxp+dx*(L+15),ly=cyp+dy*(L+15);
-      c.fillStyle=isC?(front?hi:ring):ink;c.font=(isC?'700 ':'600 ')+'13px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(lab(a),lx,ly);
+      c.fillStyle=isC?(front?hi:ring):ink;c.font=(isC?'700 ':'600 ')+'13px '+CF;c.textAlign='center';c.textBaseline='middle';c.fillText(lab(a),lx,ly);
     });
   }
   /* 後ろの結合 → 円 → 手前の結合の順に描く */
@@ -547,7 +592,7 @@ window.addEventListener('resize',function(){resize();drawNewman();});
 if(window.matchMedia)window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){draw();drawChart();});
 new MutationObserver(function(){draw();drawChart();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 buildSizes();buildConfs();buildNb();load();press();resize();drawNewman();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){draw();drawChart();drawNewman();});
 window.__cyc={select:select,st:st,applyK:applyK,get M(){return M;},get SCAN(){return SCAN;}};
 </script>
-
 </body></html>
