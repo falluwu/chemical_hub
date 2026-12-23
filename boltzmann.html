@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><script src="theme.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>ボルツマン分布とエントロピー</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+
+@import url("https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=STIX+Two+Text:ital,wght@0,500;1,500;1,600&display=swap");
+/* 構成: 暗い観察窓(立体)を主役に、右は枠を減らした一枚の操作シート。立体の色(位相)だけが色を持つ。 */
+:root{
+  --bg:#eef1f5; --panel:#ffffff; --ink:#121b27; --muted:#5b6878; --rule:#d9dfe7; --soft:#e7ebf1; --plot:#fbfcfe;
+  --pos:#3f5bd8; --neg:#dd8216; --node:#5b6878; --aux:#7a8696;
+  --s-bg:#fbfcfe; --s-ink:#121b27; --s-mut:#5b6878; --s-pos:#3f5bd8; --s-neg:#dd8216; --s-node:#5b6878; --s-line:rgba(18,27,39,.14); --s-hov:rgba(18,27,39,.07);
+  --font:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo","Noto Sans JP",system-ui,sans-serif;
+  --math:"STIX Two Text","Times New Roman",Georgia,serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0a0f15; --panel:#121a23; --ink:#e8edf3; --muted:#94a1b2; --rule:#26313e; --soft:#1b2531; --plot:#0f1720;
+    --pos:#8197ff; --neg:#ffb04a; --node:#9aa7b8; --aux:#8896a8; color-scheme:dark;
+    --s-bg:#0c1117; --s-ink:#e6ebf2; --s-mut:#8d9aab; --s-pos:#7f96ff; --s-neg:#ffad42; --s-node:#9aa7b8; --s-line:rgba(255,255,255,.18); --s-hov:rgba(255,255,255,.14);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0a0f15; --panel:#121a23; --ink:#e8edf3; --muted:#94a1b2; --rule:#26313e; --soft:#1b2531; --plot:#0f1720;
+  --pos:#8197ff; --neg:#ffb04a; --node:#9aa7b8; --aux:#8896a8; color-scheme:dark;
+  --s-bg:#0c1117; --s-ink:#e6ebf2; --s-mut:#8d9aab; --s-pos:#7f96ff; --s-neg:#ffad42; --s-node:#9aa7b8; --s-line:rgba(255,255,255,.18); --s-hov:rgba(255,255,255,.14);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  background:var(--bg); color:var(--ink); font:14px/1.7 var(--font);
+  padding-block:18px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:1240px;margin:0 auto}
+sub{font-size:.72em;line-height:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:19px;line-height:1.3;margin:0;font-weight:700;letter-spacing:.02em}
+.lede{margin:2px 0 0;color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--rule)}
+.tabs button{background:none;border:0;padding:8px 0 9px;font-size:14.5px;color:var(--muted);position:relative;font-weight:500}
+.tabs button[aria-pressed="true"]{color:var(--ink);font-weight:700}
+.tabs button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)}
+
+.layout{display:flex;flex-direction:column;gap:18px}
+@media (min-width:960px){
+  .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:28px;align-items:start}
+  .stage{position:sticky;top:calc(12px + env(safe-area-inset-top, 0px))}
+  .cvwrap{height:min(78vh,720px)}
+}
+@media (max-width:959px){
+  .stage{position:sticky;top:6px;z-index:5;box-shadow:0 10px 18px -12px rgba(0,0,0,.5)}
+  .cvwrap{height:clamp(230px,40vh,400px)}
+  .stage-rule{display:none}
+}
+
+/* 観察窓 */
+.stage{background:var(--s-bg);border:1px solid var(--s-line);border-radius:14px;overflow:hidden;min-width:0;color:var(--s-ink)}
+.cvwrap{position:relative;width:100%}
+.cvwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gl{touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+#ov{pointer-events:none}
+.nogl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--s-mut)}
+.legend{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;font-weight:500;pointer-events:none}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend span::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.legend .p{--c:var(--s-pos)}.legend .n{--c:var(--s-neg)}.legend .z{--c:var(--s-node)}
+.stage-rule{position:absolute;left:12px;right:110px;bottom:10px;font-size:12px;color:var(--s-mut);pointer-events:none;line-height:1.5}
+.reset{position:absolute;right:10px;bottom:8px;background:none;border:1px solid var(--s-line);color:var(--s-ink);border-radius:999px;padding:3px 12px;font-size:12px}
+.reset:hover{background:var(--s-hov)}
+
+/* 操作シート */
+.sheet{min-width:0}
+.sheet>section{padding:16px 0;border-top:1px solid var(--rule)}
+.sheet>section:first-child{border-top:0;padding-top:2px}
+.name{font-family:var(--math);font-style:italic;font-weight:600;font-size:34px;line-height:1.15;margin:0}
+.name .u{font-family:var(--font);font-style:normal;font-weight:500;font-size:15px;margin-left:8px;color:var(--muted)}
+.sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.label{font-size:12.5px;color:var(--muted);margin:0 0 8px;font-weight:700}
+.stack{display:flex;flex-direction:column;gap:16px}
+.hint{margin:0;color:var(--muted);font-size:12.5px}
+
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:9px;background:var(--soft)}
+.seg button{border:0;background:none;padding:6px 14px;font-size:13.5px;border-radius:6px;color:var(--muted);font-weight:500}
+.seg button:hover:not([aria-pressed="true"]){color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1px solid var(--rule);background:none;border-radius:8px;padding:5px 12px;font-family:var(--math);font-style:italic;font-size:16px;line-height:1.5;min-width:46px}
+.chips button:hover{border-color:var(--muted)}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink);font-weight:600}
+.chips .tag{font-family:var(--font);font-style:normal;font-size:11px;opacity:.7;margin-left:6px}
+.grp .sub2{display:block;margin:0 0 6px;font-size:12px;color:var(--muted)}
+.grp+.grp{margin-top:12px}
+.tog{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--rule);background:none;border-radius:999px;padding:4px 12px 4px 8px;font-size:13px}
+.tog::before{content:"";width:12px;height:12px;border-radius:50%;border:1.5px solid var(--muted)}
+.tog[aria-pressed="true"]{border-color:var(--ink)}
+.tog[aria-pressed="true"]::before{background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--bg)}
+.togs{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--panel);border-radius:999px;padding:5px 16px;font-size:13px;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.row label{font-weight:700;font-size:13px}
+output{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--ink)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 10px}
+.facts dt{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.facts dd{margin:0}
+#iDesc{margin:0}
+#en{aspect-ratio:16/10;width:100%;background:var(--plot);border-radius:10px;display:block}
+.sbar{display:flex;align-items:center;gap:10px;margin-top:10px}
+.sbar span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.sbar .bar{flex:1;height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.sbar .bar i{display:block;height:100%;background:var(--ink);width:0}
+details.notes summary{cursor:pointer;font-weight:700;font-size:13px;color:var(--muted);list-style:none}
+details.notes summary::before{content:"+";display:inline-block;width:1.1em;color:var(--muted)}
+details.notes[open] summary::before{content:"−"}
+details.notes ul{margin:10px 0 10px;padding-left:1.2em}
+details.notes li{margin:3px 0}
+details.notes p{margin:0;color:var(--muted);font-size:12.5px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.stat{margin:6px 0 0;color:var(--muted);font-size:13px}
+.sl{margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn.alt{background:none;color:var(--ink);border-color:var(--rule);font-weight:500}
+.btn.alt:hover{border-color:var(--muted)}
+canvas.ch{width:100%;aspect-ratio:16/10;background:var(--plot);border-radius:10px;display:block}
+.legend .d::before{border-radius:50%}
+.legend .b::before{border-radius:2px}
+.legend .t::before{border-radius:0;height:2px;width:12px;margin-top:0}
+.seg button[disabled]{opacity:.4;cursor:not-allowed}
+.tog[disabled]{opacity:.4;cursor:not-allowed}
+.name{font-size:26px}
+.name .u{font-size:14px}
+.facts dd{font-variant-numeric:tabular-nums}
+
+
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--rule)}
+.tabs button{background:none;border:0;padding:8px 0 9px;font-size:14.5px;color:var(--muted);position:relative;font-weight:500}
+.tabs button[aria-pressed="true"]{color:var(--ink);font-weight:700}
+.tabs button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)}
+/* 解説 */
+#doc{max-width:760px;margin:0 auto}
+#doc .now{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid var(--rule);border-radius:10px;font-size:13px;color:var(--muted);position:sticky;top:8px;background:var(--bg);z-index:3}
+#doc .now b{color:var(--ink);font-family:var(--mono);font-weight:600}
+#doc section{padding:22px 0 4px}
+#doc h2{font-size:20px;line-height:1.4;margin:0 0 10px;font-weight:700}
+#doc h3{font-size:15px;margin:18px 0 6px;font-weight:700}
+#doc p{margin:0 0 12px;line-height:1.95}
+#doc ul,#doc ol{margin:0 0 12px;padding-left:1.4em;line-height:1.9}
+#doc li{margin:2px 0}
+.eqn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;padding:12px 16px;background:var(--soft);border-radius:10px;font-family:var(--math);font-size:19px;overflow-x:auto;line-height:1.6}
+.eqn .m{flex:1;text-align:center;white-space:nowrap}
+.eqn .no{font-family:var(--font);font-size:12.5px;color:var(--muted);white-space:nowrap}
+.eqn i,#doc i.v{font-family:var(--math);font-style:italic}
+.eqn sub,#doc .eqn sub{font-style:italic}
+.eqn sub.u,#doc sub.u{font-style:normal}
+.eqn sub,.eqn sup{font-size:.68em}
+.sm .sg{font-size:1.45em;font-weight:400;font-style:normal;line-height:1}
+.sm small{font-style:italic;margin-top:-.1em}
+.rt{display:inline-flex;align-items:stretch;vertical-align:middle}
+.rt>b{font-weight:400;font-size:2em;line-height:1;align-self:center;margin-right:-1px}
+.rt>span{border-top:1.5px solid currentColor;padding:4px 4px 0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.35;margin:0 3px}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 5px}
+.fr>span:last-child{padding:0 5px}
+.sm{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 2px}
+.sm small{font-size:.62em;line-height:1.2}
+#doc .note{border-left:3px solid var(--ink);padding:2px 0 2px 14px;margin:0 0 14px;color:var(--ink)}
+#doc .note p{margin:0 0 6px}
+#doc table{border-collapse:collapse;width:100%;margin:8px 0 14px;font-size:13px;font-variant-numeric:tabular-nums}
+#doc th,#doc td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right}
+#doc th{color:var(--muted);font-weight:700;text-align:right;font-size:12.5px}
+#doc th:first-child,#doc td:first-child{text-align:left}
+#doc .tw{overflow-x:auto}
+#doc dl.sym{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0 0 12px}
+#doc dl.sym dt{font-family:var(--math);font-style:italic;font-size:16px}
+#doc dl.sym dd{margin:0}
+#doc details{border-top:1px solid var(--rule);padding:10px 0}
+#doc details summary{cursor:pointer;font-weight:700}
+#doc details p{margin:8px 0 4px}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1>ボルツマン分布とエントロピー</h1>
+    <p class="lede">粒子がエネルギー準位に散らばる様子から、分配関数・エントロピー・熱容量までを確かめます。</p>
+  </div>
+  <div class="tabs" id="tabSeg" role="group" aria-label="表示">
+    <button type="button" data-t="sim" aria-pressed="true">シミュレーション</button>
+    <button type="button" data-t="doc" aria-pressed="false">解説</button>
+  </div>
+</header>
+
+<div class="layout">
+  <section class="stage" aria-label="エネルギー準位と粒子">
+    <div class="cvwrap">
+      <canvas id="sim" role="img" aria-label="エネルギー準位のはしごと粒子、準位ごとの割合の棒グラフ"></canvas>
+      <div class="legend"><span class="p">粒子</span><span class="p b">実測の割合</span><span class="n t">理論(ボルツマン分布)</span></div>
+      <div class="stage-rule" id="ruleTxt"></div>
+      <button class="reset" id="bPause" type="button">一時停止</button>
+    </div>
+  </section>
+
+  <div class="sheet">
+    <section>
+      <h2 class="name" id="iName"></h2>
+      <p class="stat" id="iStat"></p>
+    </section>
+
+    <section aria-label="準位">
+      <div class="stack">
+        <div>
+          <p class="label">準位(等間隔)</p>
+          <div class="togs" ><button type="button" class="tog" id="tgDeg" aria-pressed="false">縮退を入れる(g = 準位の番号 + 1)</button></div>
+          <p class="hint" id="tHint" style="margin-top:8px"></p>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="条件">
+      <div class="stack">
+        <div>
+          <div class="row"><label for="rT">温度 T</label><output id="oT"></output></div>
+          <input type="range" id="rT" min="10" max="1000" step="5" value="300">
+        </div>
+        <div>
+          <div class="row"><label for="rE">最初の準位間隔 ε</label><output id="oE"></output></div>
+          <input type="range" id="rE" min="0.5" max="20" step="0.1" value="3">
+        </div>
+        <div>
+          <div class="row"><label for="rN">粒子の数 N</label><output id="oN"></output></div>
+          <input type="range" id="rN" min="10" max="1000" step="10" value="300">
+          <p class="hint">少ないと揺らぎが大きく、多いと理論の値に近づきます。ダブルクリックで初期値にもどります。</p>
+        </div>
+        <div class="btns">
+          <button type="button" class="btn" id="bGround">全員を基底状態に</button>
+          <button type="button" class="btn alt" id="bSpread">均等にばらまく</button>
+          <div class="seg" id="spSeg" role="group" aria-label="速さ">
+            <button type="button" data-s="0.05" aria-pressed="false">ゆっくり</button>
+            <button type="button" data-s="0.25" aria-pressed="true">ふつう</button>
+            <button type="button" data-s="1" aria-pressed="false">はやい</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="熱力学量">
+      <p class="label">いまの値(粒子 1 mol あたり)</p>
+      <dl class="facts" id="iFacts"></dl>
+    </section>
+
+    <section aria-label="温度変化">
+      <div class="row" style="margin-bottom:8px"><p class="label" style="margin:0">温度による変化</p>
+        <div class="seg" id="qSeg" role="group" aria-label="表示する量">
+          <button type="button" data-q="U" aria-pressed="false">U</button>
+          <button type="button" data-q="S" aria-pressed="true">S</button>
+          <button type="button" data-q="C" aria-pressed="false">C<sub class="u">V</sub></button>
+          <button type="button" data-q="F" aria-pressed="false">F</button>
+        </div>
+      </div>
+      <canvas class="ch" id="c2" role="img" aria-label="温度による熱力学量の変化"></canvas>
+      <p class="hint" id="c2h" style="margin-top:8px"></p>
+    </section>
+
+    <section>
+      <details class="notes">
+        <summary>読み方</summary>
+        <ul>
+          <li>準位 i にいる粒子の割合は、p<sub>i</sub> = g<sub>i</sub> e<sup>−E<sub>i</sub>/kT</sup> / q(ボルツマン分布)。g は縮退度、q は分配関数です。</li>
+          <li>kT が準位間隔 ε より十分小さいと基底状態に集まり、大きいと g に比例した広がりに近づきます。</li>
+          <li>エントロピーは S = k ln W。W は、粒子をどの準位に置くかの並べ方(配置の数)です。</li>
+          <li>棒グラフの「実測」は、いまシミュレーションしている粒子の数えた割合です。ランダムに動くので、少ない N では理論から揺らぎます。</li>
+        </ul>
+        <p id="modelNote">粒子は互いに区別でき、準位間を 1 つ隣へ跳ぶ動きをメトロポリス法で受け入れて平衡にします。エネルギーは基底状態を 0 にとった値で、準位は、間隔 ε で並ぶ 8 本に切っています(調和振動子型の簡略モデル)。</p>
+      </details>
+    </section>
+  </div>
+</div>
+
+<article id="doc" hidden aria-label="解説">
+  <div class="now"><span id="dcNow"></span><button type="button" class="btn alt" id="dcBack">シミュレーションにもどる</button></div>
+
+  <section>
+    <h2>何を知りたいのか</h2>
+    <p>粒子が <i class="v">N</i> 個あり、それぞれがとびとびのエネルギー <i class="v">E</i><sub class="u">0</sub> &lt; <i class="v">E</i><sub class="u">1</sub> &lt; <i class="v">E</i><sub class="u">2</sub> &lt; … の準位のどれかにいます。温度 <i class="v">T</i> で熱平衡になったとき、各準位にいる粒子の数 <i class="v">n</i><sub>i</sub> はどうなるでしょうか。これに答えるのがボルツマン分布です。そこから、分配関数・内部エネルギー・エントロピー・熱容量がすべて決まります。</p>
+    <dl class="sym">
+      <dt>N</dt><dd>粒子の数</dd>
+      <dt>E<sub>i</sub></dt><dd>準位 i のエネルギー(基底状態を 0 にとる)。このツールでは <i class="v">E</i><sub>i</sub> = <i class="v">i</i>ε(i = 0, 1, …, 7)</dd>
+      <dt>g<sub>i</sub></dt><dd>準位 i の縮退度(同じエネルギーをもつ状態の数)。縮退なしなら 1、ありなら <i class="v">i</i> + 1</dd>
+      <dt>n<sub>i</sub>, p<sub>i</sub></dt><dd>準位 i にいる粒子の数と、その割合 <i class="v">p</i><sub>i</sub> = <i class="v">n</i><sub>i</sub> / <i class="v">N</i></dd>
+      <dt>k, R</dt><dd>ボルツマン定数 <i class="v">k</i> = 1.381 × 10<sup>−23</sup> J/K と、気体定数 <i class="v">R</i> = <i class="v">N</i><sub>A</sub><i class="v">k</i> = 8.314 J/(K mol)</dd>
+      <dt>β</dt><dd>β = 1 / <i class="v">kT</i>(温度の逆数に相当する量)</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>配置の数 W とエントロピー</h2>
+    <p>どの粒子がどの準位にいるかまで区別した並べ方を微視状態といい、準位ごとの粒子数 {n<sub class="u">0</sub>, n<sub class="u">1</sub>, …} を配置といいます。ひとつの配置に対応する微視状態の数 <i class="v">W</i> は、粒子を準位に振り分ける組み合わせの数で、縮退があると、準位の中の状態の選び方が <i class="v">g</i><sub>i</sub> 通りずつ増えます。</p>
+    <div class="eqn"><span class="m"><i>W</i> = <span class="fr"><span><i>N</i>!</span><span><i>n</i><sub class="u">0</sub>! <i>n</i><sub class="u">1</sub>! <i>n</i><sub class="u">2</sub>! ⋯</span></span> × <i>g</i><sub class="u">0</sub><sup><i>n</i><sub class="u">0</sub></sup> <i>g</i><sub class="u">1</sub><sup><i>n</i><sub class="u">1</sub></sup> ⋯</span><span class="no">(1)</span></div>
+    <p>例として <i class="v">N</i> = 2、縮退なしのとき、2 個とも準位 0 にいる配置は <i class="v">W</i> = 2!/(2! 0!) = 1 通り、1 個ずつ準位 0 と 1 にいる配置は <i class="v">W</i> = 2!/(1! 1!) = 2 通りです。ばらけた配置のほうが並べ方が多いことがわかります。</p>
+    <p>ボルツマンの関係式は、エントロピーを配置の数の対数として定めます。</p>
+    <div class="eqn"><span class="m"><i>S</i> = <i>k</i> ln <i>W</i></span><span class="no">(2)</span></div>
+    <p><i class="v">N</i> が大きいとき、スターリングの近似 ln <i class="v">N</i>! ≈ <i class="v">N</i> ln <i class="v">N</i> − <i class="v">N</i> を使うと、(1) の対数が整理できます。</p>
+    <div class="eqn"><span class="m">ln <i>W</i> ≈ <i>N</i> ln <i>N</i> − <span class="sm"><b class="sg">Σ</b><small><i>i</i></small></span> <i>n</i><sub>i</sub> ln <i>n</i><sub>i</sub> + <span class="sm"><b class="sg">Σ</b><small><i>i</i></small></span> <i>n</i><sub>i</sub> ln <i>g</i><sub>i</sub> = −<i>N</i> <span class="sm"><b class="sg">Σ</b><small><i>i</i></small></span> <i>p</i><sub>i</sub> ln <span class="fr"><span><i>p</i><sub>i</sub></span><span><i>g</i><sub>i</sub></span></span></span><span class="no">(3)</span></div>
+    <p>したがって 1 個あたりのエントロピーは、割合 <i class="v">p</i><sub>i</sub> だけで決まります。</p>
+    <div class="eqn"><span class="m"><span class="fr"><span><i>S</i></span><span><i>N k</i></span></span> = −<span class="sm"><b class="sg">Σ</b><small><i>i</i></small></span> <i>p</i><sub>i</sub> ln <span class="fr"><span><i>p</i><sub>i</sub></span><span><i>g</i><sub>i</sub></span></span></span><span class="no">(4)</span></div>
+    <div class="note"><p>縮退がなければ <i class="v">S</i>/<i class="v">Nk</i> = −Σ <i class="v">p</i><sub>i</sub> ln <i class="v">p</i><sub>i</sub> で、情報理論のエントロピーと同じ形です。全員が 1 つの準位にいれば 0、均等に散らばるほど大きくなります。</p></div>
+  </section>
+
+  <section>
+    <h2>もっとも確からしい配置がボルツマン分布</h2>
+    <p>実際に観測されるのは、<i class="v">W</i> が最大の配置です。ただし粒子の数と全エネルギーは決まっているので、次の 2 つの条件のもとで <i class="v">W</i> を最大にします。</p>
+    <div class="eqn"><span class="m"><span class="sm"><b class="sg">Σ</b><small><i>i</i></small></span> <i>n</i><sub>i</sub> = <i>N</i>,  <span class="sm"><b class="sg">Σ</b><small><i>i</i></small></span> <i>n</i><sub>i</sub><i>E</i><sub>i</sub> = <i>U</i><sub class="u">全体</sub></span><span class="no">(5)</span></div>
+    <p>ラグランジュの未定乗数法を使います。(3) から ln <i class="v">W</i> を <i class="v">n</i><sub>i</sub> で偏微分し、2 つの条件に未定乗数 α、β をかけて引くと、すべての i について次の式が成り立ちます。</p>
+    <div class="eqn"><span class="m">ln <span class="fr"><span><i>g</i><sub>i</sub></span><span><i>n</i><sub>i</sub></span></span> − 1 − α − β<i>E</i><sub>i</sub> = 0</span><span class="no">(6)</span></div>
+    <p>これを解くと、<i class="v">n</i><sub>i</sub> は <i class="v">g</i><sub>i</sub> e<sup>−β<i>E</i><sub>i</sub></sup> に比例します。比例定数は、割合を足して 1 になる条件で決まります。</p>
+    <div class="eqn"><span class="m"><i>p</i><sub>i</sub> = <span class="fr"><span><i>g</i><sub>i</sub> e<sup>−<i>E</i><sub>i</sub> / <i>kT</i></sup></span><span><i>q</i></span></span>,   <i>q</i> = <span class="sm"><b class="sg">Σ</b><small><i>j</i></small></span> <i>g</i><sub>j</sub> e<sup>−<i>E</i><sub>j</sub> / <i>kT</i></sup></span><span class="no">(7)</span></div>
+    <p>これがボルツマン分布で、<i class="v">q</i> が分配関数です。β = 1/<i class="v">kT</i> となる理由は、熱力学の関係 (∂<i class="v">S</i>/∂<i class="v">U</i>) = 1/<i class="v">T</i> と (2) を比べると確かめられます。β は、エネルギーを 1 単位増やすとエントロピーがどれだけ増えるかを表す量だからです。</p>
+    <h3>読み取れること</h3>
+    <ul>
+      <li>隣り合う準位の割合の比は、縮退がなければ <i class="v">p</i><sub>i+1</sub> / <i class="v">p</i><sub>i</sub> = e<sup>−ε/<i>kT</i></sup> と一定です。1 段上がるごとに同じ倍率で減ります。</li>
+      <li>分布は、比 <i class="v">kT</i> / ε だけで決まります。ε を 2 倍にして <i class="v">T</i> も 2 倍にすると、見た目はまったく同じになります。</li>
+      <li>縮退度 <i class="v">g</i> は、準位の割合を押し上げる重みです。エネルギーが高くても、状態が多ければ割合は大きくなりえます。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>分配関数 q の意味</h2>
+    <p><i class="v">q</i> は、各状態に「ボルツマン因子」e<sup>−<i>E</i>/<i>kT</i></sup> という重みをつけて数えた、状態の数です。エネルギーが <i class="v">kT</i> より十分低い状態は 1 個分、<i class="v">kT</i> より高い状態はほとんど 0 個分として数えられます。つまり <i class="v">q</i> は、「熱的に使える状態の数」と読めます。</p>
+    <div class="eqn"><span class="m"><i>T</i> → 0:  <i>q</i> → <i>g</i><sub class="u">0</sub>,       <i>T</i> → ∞:  <i>q</i> → <span class="sm"><b class="sg">Σ</b><small><i>i</i></small></span> <i>g</i><sub>i</sub></span><span class="no">(8)</span></div>
+    <p>縮退がなく、準位が 8 本のとき、(7) の和は等比級数になります。<i class="v">x</i> = e<sup>−ε/<i>kT</i></sup> とおくと、次のように書けます。</p>
+    <div class="eqn"><span class="m"><i>q</i> = 1 + <i>x</i> + <i>x</i><sup>2</sup> + ⋯ + <i>x</i><sup>7</sup> = <span class="fr"><span>1 − <i>x</i><sup>8</sup></span><span>1 − <i>x</i></span></span></span><span class="no">(9)</span></div>
+    <p>準位が無限にあれば <i class="v">q</i> = 1/(1 − <i class="v">x</i>) です。低温では <i class="v">x</i> ≈ 0 なので <i class="v">q</i> ≈ 1、高温では <i class="v">x</i> ≈ 1 なので <i class="v">q</i> ≈ 8 に近づきます。</p>
+  </section>
+
+  <section>
+    <h2>熱力学量を q から求める</h2>
+    <p>(7) の割合を使うと、1 個あたりの平均エネルギーと内部エネルギーが次のように書けます。</p>
+    <div class="eqn"><span class="m"><i>U</i> = <i>N</i> <span class="sm"><b class="sg">Σ</b><small><i>i</i></small></span> <i>p</i><sub>i</sub><i>E</i><sub>i</sub> = <i>N kT</i><sup>2</sup> <span class="fr"><span>∂ ln <i>q</i></span><span>∂<i>T</i></span></span></span><span class="no">(10)</span></div>
+    <p>エントロピーは、(4) に (7) から得られる ln(<i class="v">p</i><sub>i</sub>/<i class="v">g</i><sub>i</sub>) = −<i class="v">E</i><sub>i</sub>/<i class="v">kT</i> − ln <i class="v">q</i> を代入すると、きれいにまとまります。</p>
+    <div class="eqn"><span class="m"><i>S</i> = <span class="fr"><span><i>U</i></span><span><i>T</i></span></span> + <i>N k</i> ln <i>q</i></span><span class="no">(11)</span></div>
+    <p>これを書き直すと、ヘルムホルツエネルギー <i class="v">F</i> = <i class="v">U</i> − <i class="v">TS</i> が分配関数だけで表せます。</p>
+    <div class="eqn"><span class="m"><i>F</i> = −<i>N kT</i> ln <i>q</i></span><span class="no">(12)</span></div>
+    <p>熱容量は、(10) を温度で微分したものです。エネルギーのばらつき(分散)と結びつきます。</p>
+    <div class="eqn"><span class="m"><i>C</i><sub class="u">V</sub> = <span class="fr"><span>∂<i>U</i></span><span>∂<i>T</i></span></span> = <span class="fr"><span><i>N</i> (⟨<i>E</i><sup>2</sup>⟩ − ⟨<i>E</i>⟩<sup>2</sup>)</span><span><i>kT</i><sup>2</sup></span></span></span><span class="no">(13)</span></div>
+    <p>画面の値は、<i class="v">N</i> を 1 mol(<i class="v">N</i><sub>A</sub>)に、<i class="v">Nk</i> を <i class="v">R</i> に置き換えて計算しています。</p>
+    <h3>エネルギーとエントロピーの綱引き</h3>
+    <p>(12) の <i class="v">F</i> = <i class="v">U</i> − <i class="v">TS</i> は、ボルツマン分布が <i class="v">F</i> を最小にする分布であることを示しています。<i class="v">U</i> は全員が基底状態にいるとき最小、<i class="v">S</i> は散らばるほど最大です。低温では <i class="v">TS</i> の重みが小さく <i class="v">U</i> が勝つので基底状態に集まり、高温では <i class="v">TS</i> が勝つので、散らばります。</p>
+  </section>
+
+  <section>
+    <h2>低温と高温の極限</h2>
+    <div class="tw"><table>
+      <tr><th></th><th>低温 (<i class="v">T</i> → 0)</th><th>高温 (<i class="v">T</i> → ∞)</th></tr>
+      <tr><td>割合 p<sub>i</sub></td><td>p<sub class="u">0</sub> → 1</td><td>p<sub>i</sub> → g<sub>i</sub> / Σg</td></tr>
+      <tr><td>内部エネルギー U</td><td>0 に近づく</td><td>一定値に近づく</td></tr>
+      <tr><td>エントロピー S</td><td>R ln g<sub class="u">0</sub>(縮退なしなら 0)</td><td>R ln Σg</td></tr>
+      <tr><td>熱容量 C<sub class="u">V</sub></td><td>0 に近づく</td><td>0 に近づく</td></tr>
+    </table></div>
+    <p>低温で S → 0 になることは、熱力学第三法則に対応します。高温の値は、準位が 8 本で打ち切られているための結果で、縮退なしなら <i class="v">R</i> ln 8 ≈ 17.3 J/(K mol)、縮退ありなら Σ<i class="v">g</i> = 1 + 2 + ⋯ + 8 = 36 なので <i class="v">R</i> ln 36 ≈ 29.8 J/(K mol) です。</p>
+    <p>熱容量は、低温でも高温でも 0 に近づき、その間に山を作ります。<i class="v">kT</i> が ε と同程度になる温度で、準位間をはい上がる粒子が増え、エネルギーが温度に敏感に変わるためです。ε を動かすと、山の位置が動くことを確かめられます。</p>
+  </section>
+
+  <section>
+    <h2>シミュレーションの仕組み</h2>
+    <p>画面の粒子は、次の手順で動いています(メトロポリス法)。</p>
+    <ol>
+      <li>粒子を 1 つ選び、1 つ上か 1 つ下の準位(i → j)への移動を、半々の確率で提案する。</li>
+      <li>次の確率 <i class="v">a</i> で、移動を受け入れる。</li>
+    </ol>
+    <div class="eqn"><span class="m"><i>a</i> = min <span style="font-size:1.3em;vertical-align:-.12em">(</span> 1, <span class="fr"><span><i>g</i><sub>j</sub></span><span><i>g</i><sub>i</sub></span></span> e<sup>−(<i>E</i><sub>j</sub> − <i>E</i><sub>i</sub>) / <i>kT</i></sup> <span style="font-size:1.3em;vertical-align:-.12em">)</span></span><span class="no">(14)</span></div>
+    <p>下の準位への移動は常に受け入れられ、上の準位へは e<sup>−ΔE/<i>kT</i></sup> の確率で受け入れられます。この規則では、準位 i と j の間の流れが、p<sub>i</sub> × (i → j の確率) = p<sub>j</sub> × (j → i の確率) とつり合い(詳細つり合い)、(7) のボルツマン分布が定常になります。縮退度の比 <i class="v">g</i><sub>j</sub>/<i class="v">g</i><sub>i</sub> が入るのは、準位の中の状態の数が多いほど、そこへ移る道が多いからです。</p>
+  </section>
+
+  <section>
+    <h2>画面の読み方</h2>
+    <ul>
+      <li><strong>青い棒</strong>は、いま数えた実測の割合です。<strong>橙色の印</strong>は、(7) の理論値です。</li>
+      <li>粒子は動き続けるので、実測は理論の周りで揺らぎます。揺らぎの大きさは、二項分布の標準偏差で見積もれます。</li>
+    </ul>
+    <div class="eqn"><span class="m">σ(<i>p</i><sub>i</sub>) = <span class="rt"><b>√</b><span><span class="fr"><span><i>p</i><sub>i</sub> (1 − <i>p</i><sub>i</sub>)</span><span><i>N</i></span></span></span></span><span class="no">(15)</span></div>
+    <p>たとえば <i class="v">p</i><sub>i</sub> = 0.5 のとき、<i class="v">N</i> = 100 なら σ = 5%、<i class="v">N</i> = 1000 なら約 1.6% です。粒子数が増えるほど、理論に近づきます。</p>
+    <p>「S = k ln W(いまの配置)」は、いまの粒子数から (1) の <i class="v">W</i> を直接数えた値です。理論値 (11) より少し小さく出ます。(4) はスターリングの近似を使っているため、有限の <i class="v">N</i> ではそのずれが加わるからです。<i class="v">N</i> を増やすと、2 つの値は近づきます。</p>
+  </section>
+
+  <section>
+    <h2>いまの設定で計算してみる</h2>
+    <p id="dcCap"></p>
+    <div class="tw"><table id="dcTab"></table></div>
+    <p id="dcEnd"></p>
+  </section>
+
+  <section>
+    <h2>試してみよう</h2>
+    <ul>
+      <li><strong>温度を 10 K から 1000 K まで動かす。</strong>基底状態の割合が 1 から下がっていくのを見ます。エントロピーのグラフが、低温で 0、高温で一定になることも確かめます。</li>
+      <li><strong>ε を変える。</strong>温度と ε の比 <i class="v">kT</i>/ε だけが分布を決めるので、ε を上げると、同じ温度でも低温側の振る舞いになります。熱容量の山がどう動くかも見てください。</li>
+      <li><strong>粒子数を 10 まで減らす。</strong>実測が理論から大きく揺らぎます。1000 にすると、ほとんど重なります。</li>
+      <li><strong>縮退を入れる。</strong>同じ温度でも、上の準位の割合が増え、エントロピーが大きくなることを確かめます。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>よくある疑問</h2>
+    <details><summary>温度が高いのに、全員が一番上の準位に行かないのはなぜ?</summary>
+      <p>全員が最上位にいる配置は、並べ方が 1 通りしかありません。エネルギーを上げることより、並べ方の数が多い(エントロピーが大きい)配置のほうが、はるかに起こりやすいからです。高温でも、割合が均等に近づくだけで、上に偏ることはありません。</p></details>
+    <details><summary>上の準位が下の準位より多くなることはある?</summary>
+      <p>縮退があると、あります。e<sup>−<i>E</i>/<i>kT</i></sup> は下の準位のほうが大きくても、<i class="v">g</i> が大きい準位は、状態の数の分だけ割合が増えるからです。ツールで縮退を入れ、温度を上げて確かめられます。</p></details>
+    <details><summary>S = 0 になる低温は、物理的に正しい?</summary>
+      <p>縮退のない基底状態だけを考える場合は、(2) の <i class="v">W</i> = 1 なので <i class="v">S</i> = 0 になります。これが熱力学第三法則(絶対零度で完全結晶のエントロピーは 0)の統計力学的な意味です。</p></details>
+    <details><summary>粒子を「区別できる」と仮定してよい?</summary>
+      <p>このツールの粒子は、位置などで区別できる(固体中の振動子のような)場合を想定しています。気体のように区別できない粒子では、(1) を <i class="v">N</i>! で割る補正が入ります。</p></details>
+  </section>
+</article>
+</div>
+<script>
+(function(){
+'use strict';
+function $(id){return document.getElementById(id);}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+var R=0.0083145; /* kJ/(mol K) */
+
+/* ===== 準位の系 =====  E は ε を単位とする値(基底状態 = 0) */
+var TYPES={
+  eq:{name:'等間隔の準位',tag:'',n:8,E:function(i){return i;},g0:function(){return 1;},gd:function(i){return i+1;},
+      lab:function(i){return 'E = '+i+'ε';},canDeg:true,hint:'準位が一定の間隔 ε で並びます。縮退を入れると、上の準位ほど状態の数 g が増えます。'}
+};
+var state={type:'eq',deg:false,T:300,eps:3,N:300,speed:0.25,paused:false,q:'S'};
+var lev=new Int32Array(1000),px=new Float32Array(1000),py=new Float32Array(1000);
+(function(){var a=12345;function r(){a=(a*1664525+1013904223)>>>0;return a/4294967296;}
+  for(var i=0;i<1000;i++){px[i]=r();py[i]=r();}})();
+var lf=new Float64Array(1002);for(var i0=2;i0<1002;i0++)lf[i0]=lf[i0-1]+Math.log(i0);
+
+function T0(){return TYPES[state.type];}
+function nLev(){return T0().n;}
+function gOf(i){var t=T0();return (state.deg&&t.canDeg)?t.gd(i):t.g0(i);}
+function EOf(i){return T0().E(i)*state.eps;} /* kJ/mol */
+
+/* ===== 熱力学(理論) ===== */
+function thermo(T,eps){
+  var t=T0(),n=nLev(),b=1/(R*T),q=0,u=0,u2=0,w=[],i,E,g;
+  for(i=0;i<n;i++){E=t.E(i)*eps;g=(state.deg&&t.canDeg)?t.gd(i):t.g0(i);w[i]=g*Math.exp(-b*E);q+=w[i];}
+  var p=[];
+  for(i=0;i<n;i++){p[i]=w[i]/q;E=t.E(i)*eps;u+=p[i]*E;u2+=p[i]*E*E;}
+  var cv=(u2-u*u)/(R*T*T)*1000;           /* J/(K mol) */
+  var S=(u/T+R*Math.log(q))*1000;          /* J/(K mol) */
+  var F=-R*T*Math.log(q);                  /* kJ/mol */
+  return {q:q,p:p,U:u,S:S,C:cv,F:F};
+}
+
+/* ===== シミュレーション ===== */
+function reset(mode){
+  var n=nLev(),k;
+  for(k=0;k<state.N;k++)lev[k]=mode==='spread'?Math.floor(Math.random()*n):0;
+}
+function resize(newN){
+  var old=state.N,k;state.N=newN;
+  for(k=old;k<newN;k++)lev[k]=lev[Math.floor(Math.random()*Math.max(old,1))];
+}
+function step(){
+  var n=nLev(),M=Math.max(1,Math.round(state.speed*state.N)),kT=R*state.T,e=state.eps,t=T0();
+  for(var m=0;m<M;m++){
+    var k=(Math.random()*state.N)|0,i=lev[k],j=Math.random()<0.5?i-1:i+1;
+    if(j<0||j>=n)continue;
+    var dE=(t.E(j)-t.E(i))*e,a=Math.exp(-dE/kT)*gOf(j)/gOf(i);
+    if(a>=1||Math.random()<a)lev[k]=j;
+  }
+}
+function counts(){
+  var n=nLev(),c=new Int32Array(n),k;
+  for(k=0;k<state.N;k++)c[lev[k]]++;
+  return c;
+}
+
+/* ===== 描画の準備 ===== */
+var th=null;
+function readTheme(){
+  var cs=getComputedStyle(document.documentElement);
+  function g(n){return cs.getPropertyValue(n).trim();}
+  th={plot:g('--plot'),ink:g('--ink'),muted:g('--muted'),rule:g('--rule'),soft:g('--soft'),pos:g('--pos'),neg:g('--neg'),
+      sBg:g('--s-bg'),sInk:g('--s-ink'),sMut:g('--s-mut'),sPos:g('--s-pos'),sNeg:g('--s-neg'),sLine:g('--s-line'),
+      font:getComputedStyle(document.body).fontFamily};
+}
+function sizeCanvas(c){
+  var dpr=Math.min(2,window.devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;
+  var bw=Math.round(w*dpr),bh=Math.round(h*dpr);
+  if(c.width!==bw||c.height!==bh){c.width=bw;c.height=bh;}
+  return dpr;
+}
+function rgba(hex,a){hex=hex.replace('#','');if(hex.length===3)hex=hex.split('').map(function(c){return c+c;}).join('');
+  return 'rgba('+parseInt(hex.slice(0,2),16)+','+parseInt(hex.slice(2,4),16)+','+parseInt(hex.slice(4,6),16)+','+a+')';}
+
+/* ===== 画面 1: はしごと粒子と棒グラフ ===== */
+var sim=$('sim');
+function drawSim(){
+  var dpr=sizeCanvas(sim),c=sim.getContext('2d'),w=sim.clientWidth,h=sim.clientHeight;
+  if(w<10||h<10)return;
+  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=th.sBg;c.fillRect(0,0,w,h);
+  var n=nLev(),cnt=counts(),th_=thermo(state.T,state.eps),N=state.N;
+  var padT=60,padB=54,H=h-padT-padB,xL=80,xR=w*(w<520?0.56:0.62),bx0=xR+22,bx1=w-46;
+  var Etop=T0().E(n-1)*state.eps||1;
+  function Y(E){return padT+H-(E/Etop)*H;}
+  /* 軸 */
+  c.strokeStyle=th.sMut;c.fillStyle=th.sMut;c.lineWidth=1.2;
+  c.beginPath();c.moveTo(xL-14,padT-6);c.lineTo(xL-14,padT+H+4);c.stroke();
+  c.font='12px '+th.font;c.textAlign='center';c.textBaseline='middle';
+  c.save();c.translate(13,padT+H/2);c.rotate(-Math.PI/2);c.fillText('エネルギー (kJ/mol)',0,0);c.restore();
+  /* 準位 */
+  var prevY=1e9,barMax=0,i;
+  for(i=0;i<n;i++)barMax=Math.max(barMax,cnt[i]/N,th_.p[i]);
+  barMax=Math.max(barMax*1.12,0.05);
+  var band=Math.min(22,5+N/50);
+  for(i=0;i<n;i++){
+    var y=Y(EOf(i)),g=gOf(i);
+    c.strokeStyle=th.sMut;c.lineWidth=1+Math.min(3,Math.log(g)*0.9);c.globalAlpha=0.8;
+    c.beginPath();c.moveTo(xL,y);c.lineTo(xR,y);c.stroke();c.globalAlpha=1;
+    if(prevY-y>13||i===0){
+      c.fillStyle=th.sMut;c.textAlign='right';c.textBaseline='middle';c.font='12px '+th.font;
+      c.fillText(T0().lab(i),xL-20,y);prevY=y;
+    }
+    if(g>1&&(n<5||prevY===y)){c.fillStyle=th.sMut;c.textAlign='left';c.font='11px '+th.font;c.textBaseline='bottom';c.fillText('g='+g,xR-34,y-3);}
+  }
+  /* 粒子 */
+  var rr=clamp(3.2-Math.log10(N)*0.55,1.2,3);
+  c.fillStyle=rgba(th.sPos,0.8);
+  for(var k=0;k<N;k++){
+    var yy=Y(EOf(lev[k]))-2-py[k]*band,xx=xL+6+px[k]*(xR-xL-12);
+    c.beginPath();c.arc(xx,yy,rr,0,6.2832);c.fill();
+  }
+  /* 割合の棒 + 理論の印 */
+  var bw=bx1-bx0,hb=clamp(H/n*0.5,5,13);
+  c.font='12px '+th.font;
+  for(i=0;i<n;i++){
+    var y2=Y(EOf(i)),po=cnt[i]/N,pt=th_.p[i];
+    c.fillStyle=rgba(th.sPos,0.35);c.fillRect(bx0,y2-hb/2,bw*po/barMax,hb);
+    c.fillStyle=th.sPos;c.fillRect(bx0,y2-hb/2,2,hb);
+    c.strokeStyle=th.sNeg;c.lineWidth=2.2;
+    var xt=bx0+bw*pt/barMax;c.beginPath();c.moveTo(xt,y2-hb/2-3);c.lineTo(xt,y2+hb/2+3);c.stroke();
+    if(po>0.015||pt>0.015){c.fillStyle=th.sInk;c.textAlign='left';c.textBaseline='middle';c.fillText((po*100).toFixed(po<0.1?1:0)+'%',Math.max(bx0+bw*po/barMax,xt)+6,y2);}
+  }
+  c.fillStyle=th.sMut;c.textAlign='left';c.textBaseline='alphabetic';c.fillText('割合',bx0,padT-14);
+  /* kT の目盛り(エネルギー軸上) */
+  var kT=R*state.T;
+  if(kT<Etop){
+    var yk=Y(kT);c.setLineDash([3,4]);c.strokeStyle=th.sNeg;c.lineWidth=1;c.beginPath();c.moveTo(xL-14,yk);c.lineTo(xL-2,yk);c.stroke();c.setLineDash([]);
+    c.fillStyle=th.sNeg;c.textAlign='left';c.font='11px '+th.font;c.textBaseline='middle';c.fillText('kT',xL-44,yk);
+  }
+}
+
+/* ===== グラフ ===== */
+function axes(c,w,h,m,xmin,xmax,ymin,ymax,xlab,ylab,xt,yt){
+  var pw=w-m.l-m.r,ph=h-m.t-m.b;
+  function X(v){return m.l+(v-xmin)/(xmax-xmin)*pw;}function Y(v){return m.t+ph-(v-ymin)/(ymax-ymin)*ph;}
+  c.strokeStyle=th.rule;c.lineWidth=1;c.fillStyle=th.muted;c.font='11px '+th.font;
+  var k,v;
+  c.textAlign='center';c.textBaseline='top';
+  for(k=0;k<xt.length;k++){v=xt[k];c.beginPath();c.moveTo(X(v),m.t);c.lineTo(X(v),m.t+ph);c.stroke();c.fillText(String(+v.toPrecision(3)),X(v),m.t+ph+4);}
+  c.textAlign='right';c.textBaseline='middle';
+  for(k=0;k<yt.length;k++){v=yt[k];c.beginPath();c.moveTo(m.l,Y(v));c.lineTo(m.l+pw,Y(v));c.stroke();c.fillText(String(+v.toPrecision(3)),m.l-5,Y(v));}
+  c.strokeStyle=th.muted;c.lineWidth=1.2;c.beginPath();c.moveTo(m.l,m.t);c.lineTo(m.l,m.t+ph);c.lineTo(m.l+pw,m.t+ph);c.stroke();
+  c.fillStyle=th.muted;c.textAlign='right';c.textBaseline='bottom';c.fillText(xlab,w-6,h-2);
+  c.textAlign='left';c.textBaseline='top';c.fillText(ylab,m.l+4,2);
+  return {X:X,Y:Y,pw:pw,ph:ph};
+}
+function niceTicks(a,b,k){
+  var span=b-a,step=Math.pow(10,Math.floor(Math.log10(span/k))),e=span/k/step;
+  step*=e<1.5?1:e<3.5?2:e<7.5?5:10;
+  var out=[],v=Math.ceil(a/step)*step;for(;v<=b+1e-9;v+=step)out.push(+v.toFixed(10));return out;
+}
+var c2=$('c2');
+function series(q){
+  var xs=[],ys=[],k,T;
+  for(k=0;k<=120;k++){T=10+(1000-10)*k/120;var r=thermo(T,state.eps);xs.push(T);ys.push(q==='U'?r.U:q==='S'?r.S:q==='C'?r.C:r.F);}
+  return {xs:xs,ys:ys};
+}
+var QN={U:['内部エネルギー U','kJ/mol'],S:['エントロピー S','J/(K mol)'],C:['熱容量 C_V','J/(K mol)'],F:['自由エネルギー F','kJ/mol']};
+function drawC2(){
+  var dpr=sizeCanvas(c2),c=c2.getContext('2d'),w=c2.clientWidth,h=c2.clientHeight;
+  if(w<10||h<10)return;
+  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=th.plot;c.fillRect(0,0,w,h);
+  var q=state.q,s=series(q),ymin=Math.min.apply(null,s.ys),ymax=Math.max.apply(null,s.ys);
+  if(q!=='F'&&q!=='U'||ymin>=0)ymin=Math.min(0,ymin);
+  if(ymax<=0)ymax=0;
+  var pad=(ymax-ymin)*0.08||1;ymax+=pad;if(ymin<0)ymin-=pad;
+  var A=axes(c,w,h,{l:46,r:14,t:20,b:36},10,1000,ymin,ymax,'T (K)',QN[q][0]+'('+QN[q][1]+')',[200,400,600,800,1000],niceTicks(ymin,ymax,5));
+  c.strokeStyle=th.pos;c.lineWidth=2.2;c.beginPath();
+  s.xs.forEach(function(x,i){var X=A.X(x),Y=A.Y(s.ys[i]);if(i)c.lineTo(X,Y);else c.moveTo(X,Y);});c.stroke();
+  var r=thermo(state.T,state.eps),v=q==='U'?r.U:q==='S'?r.S:q==='C'?r.C:r.F;
+  c.setLineDash([3,4]);c.strokeStyle=th.muted;c.lineWidth=1;c.beginPath();c.moveTo(A.X(state.T),A.Y(ymin));c.lineTo(A.X(state.T),A.Y(v));c.stroke();c.setLineDash([]);
+  c.fillStyle=th.neg;c.beginPath();c.arc(A.X(state.T),A.Y(v),5,0,6.2832);c.fill();
+  var hints={U:'温度とともに増え、高温で一定の値に近づきます(準位が有限個のため)。',
+    S:'T → 0 で 0(基底状態だけ)に近づき、温度とともに増えます。縮退があると高温の値が上がります。',
+    C:'山ができるのは、準位間隔 ε とエネルギーのゆらぎが釣り合う温度です。ε を動かして山の位置を確かめてください。',
+    F:'F = −kT ln q。温度とともに下がります。'};
+  $('c2h').textContent=hints[q];
+}
+
+/* ===== 数値表示 ===== */
+function fmt(v,d){return (v<0?'−':'')+Math.abs(v).toFixed(d);}
+function updateFacts(){
+  var cnt=counts(),N=state.N,n=nLev(),t=thermo(state.T,state.eps),i,x=R*state.T/state.eps;
+  var S1=0,lw=lf[N],e;
+  for(i=0;i<n;i++){var p=cnt[i]/N;if(p>0)S1-=p*Math.log(p/gOf(i));lw-=lf[cnt[i]];lw+=cnt[i]*Math.log(gOf(i));}
+  var Sobs=S1*R*1000,SlnW=lw/N*R*1000;
+  $('iFacts').innerHTML=
+    '<dt>kT / ε</dt><dd>'+x.toFixed(2)+'(kT = '+(R*state.T).toFixed(2)+' kJ/mol)</dd>'+
+    '<dt>分配関数 q</dt><dd>'+t.q.toFixed(3)+'</dd>'+
+    '<dt>基底状態の割合</dt><dd>理論 '+(t.p[0]*100).toFixed(1)+'% / 実測 '+(cnt[0]/N*100).toFixed(1)+'%</dd>'+
+    '<dt>内部エネルギー U</dt><dd>'+t.U.toFixed(2)+' kJ/mol</dd>'+
+    '<dt>エントロピー S(理論)</dt><dd>'+t.S.toFixed(2)+' J/(K mol)</dd>'+
+    '<dt>S = k ln W(いまの配置)</dt><dd>'+SlnW.toFixed(2)+' J/(K mol)</dd>'+
+    '<dt>自由エネルギー F</dt><dd>'+fmt(t.F,2)+' kJ/mol</dd>'+
+    '<dt>熱容量 C<sub>V</sub></dt><dd>'+t.C.toFixed(2)+' J/(K mol)</dd>';
+  var reg=x<0.2?'低温: ほぼ全員が基底状態にいます。':x<1.2?'中間: 低い準位に偏りつつ、上の準位にも少し広がります。':'高温: 準位の割合が、縮退度 g に比例した値に近づきます。';
+  $('iStat').textContent='kT / ε = '+x.toFixed(2)+'。'+reg;
+}
+function labels(){
+  var t=T0();
+  $('iName').innerHTML=t.name+(t.tag?'<span class="u">'+t.tag+'</span>':'');
+  $('tHint').textContent=t.hint;
+  $('oT').textContent=state.T+' K';
+  $('oE').textContent=state.eps.toFixed(1)+' kJ/mol';
+  $('oN').textContent=state.N+' 個';
+  var d=$('tgDeg');d.disabled=!t.canDeg;d.setAttribute('aria-pressed',(state.deg&&t.canDeg)?'true':'false');
+  $('ruleTxt').textContent='粒子はランダムに隣の準位へ跳びます。上へ跳ぶにはエネルギーが要るので、温度が低いと下に溜まります。';
+}
+
+/* ===== ループ ===== */
+var lastFacts=0,reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var docOpen=false;
+function fx(v){return v===0?'0':(Math.abs(v)<0.001||Math.abs(v)>=1000)?v.toExponential(2):v.toPrecision(3);}
+function updateDoc(){
+  var t=thermo(state.T,state.eps),cnt=counts(),N=state.N,n=nLev(),kT=R*state.T,x=Math.exp(-state.eps/kT),i;
+  $('dcNow').innerHTML='いまの設定: T = <b>'+state.T+' K</b> / ε = <b>'+state.eps.toFixed(1)+' kJ/mol</b> / N = <b>'+N+'</b> / 縮退 <b>'+(state.deg?'あり':'なし')+'</b>';
+  $('dcCap').innerHTML='<i class="v">kT</i> = '+R.toFixed(6)+' × '+state.T+' = '+kT.toFixed(2)+' kJ/mol、<i class="v">kT</i>/ε = '+(kT/state.eps).toFixed(2)+'、<i class="v">x</i> = e<sup>−ε/<i>kT</i></sup> = '+x.toFixed(3)+' です。各準位のボルツマン因子に縮退度をかけた重み <i class="v">g</i>e<sup>−E/kT</sup> を足すと分配関数 <i class="v">q</i> が決まり、重みを <i class="v">q</i> で割ると割合になります。';
+  var rows='<tr><th>準位 i</th><th>E<sub>i</sub> (kJ/mol)</th><th>g<sub>i</sub></th><th>e<sup>−E/kT</sup></th><th>重み g·e<sup>−E/kT</sup></th><th>理論 p<sub>i</sub></th><th>実測 p<sub>i</sub></th></tr>';
+  for(i=0;i<n;i++){var E=EOf(i),g=gOf(i),b=Math.exp(-E/kT);
+    rows+='<tr><td>'+i+'</td><td>'+E.toFixed(1)+'</td><td>'+g+'</td><td>'+fx(b)+'</td><td>'+fx(g*b)+'</td><td>'+(t.p[i]*100).toFixed(1)+'%</td><td>'+(cnt[i]/N*100).toFixed(1)+'%</td></tr>';}
+  rows+='<tr><td colspan="4"><b>合計 = q</b></td><td><b>'+t.q.toFixed(3)+'</b></td><td>100%</td><td>100%</td></tr>';
+  $('dcTab').innerHTML=rows;
+  $('dcEnd').innerHTML='このとき <i class="v">U</i> = '+t.U.toFixed(2)+' kJ/mol、<i class="v">S</i> = '+t.S.toFixed(2)+' J/(K mol)、<i class="v">F</i> = '+(t.F<0?'−':'')+Math.abs(t.F).toFixed(2)+' kJ/mol(<i class="v">U</i> − <i class="v">TS</i> = '+(t.U-state.T*t.S/1000).toFixed(2)+' kJ/mol で一致)、<i class="v">C</i><sub>V</sub> = '+t.C.toFixed(2)+' J/(K mol) です。';
+}
+function frame(now){
+  if(!state.paused)step();
+  if(docOpen){if(now-lastFacts>250){lastFacts=now;updateDoc();}}
+  else{readTheme();drawSim();
+    if(now-lastFacts>140){lastFacts=now;updateFacts();drawC2();}}
+  requestAnimationFrame(frame);
+}
+function redrawAll(){readTheme();drawSim();updateFacts();drawC2();labels();}
+
+/* ===== 入力 ===== */
+function pressed(sel,test){var bs=document.querySelectorAll(sel);for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',test(bs[i])?'true':'false');}
+$('tgDeg').addEventListener('click',function(){if(this.disabled)return;state.deg=!state.deg;reset('ground');redrawAll();});
+$('rT').addEventListener('input',function(){state.T=+this.value;labels();});
+$('rE').addEventListener('input',function(){state.eps=+this.value;labels();});
+$('rN').addEventListener('input',function(){resize(+this.value);labels();});
+$('rT').addEventListener('dblclick',function(){state.T=300;this.value=300;labels();});
+$('rE').addEventListener('dblclick',function(){state.eps=3;this.value=3;labels();});
+$('rN').addEventListener('dblclick',function(){resize(300);this.value=300;labels();});
+$('bGround').addEventListener('click',function(){reset('ground');});
+$('bSpread').addEventListener('click',function(){reset('spread');});
+$('spSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;state.speed=+b.getAttribute('data-s');pressed('#spSeg button',function(x){return x===b;});});
+$('qSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;state.q=b.getAttribute('data-q');pressed('#qSeg button',function(x){return x===b;});});
+function setTab(t){
+  docOpen=t==='doc';
+  pressed('#tabSeg button',function(b){return b.getAttribute('data-t')===t;});
+  document.querySelector('.layout').hidden=docOpen;$('doc').hidden=!docOpen;
+  if(docOpen)updateDoc();else redrawAll();
+  window.scrollTo(0,0);
+}
+$('tabSeg').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setTab(b.getAttribute('data-t'));});
+$('dcBack').addEventListener('click',function(){setTab('sim');});
+$('bPause').addEventListener('click',function(){state.paused=!state.paused;this.textContent=state.paused?'再開':'一時停止';});
+new MutationObserver(function(){redrawAll();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(window.ResizeObserver){var ro=new ResizeObserver(function(){redrawAll();});ro.observe(sim);ro.observe(c2);}
+
+/* ===== 起動 ===== */
+reset('ground');labels();
+if(reduce){state.paused=true;$('bPause').textContent='再開';}
+requestAnimationFrame(frame);
+window.__bz={setTab:setTab,state:state,thermo:thermo,counts:counts,step:step,reset:reset,lev:lev};
+})();
+</script>
+
+</body></html>
