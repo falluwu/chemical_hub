@@ -43,5 +43,10 @@ var TOOLS = [
     desc:  "置換基を配置すると、CIP順位の比較からR/S判定までを手順で表示。練習モードつき",
     path:  "rs.html",
     thumb: "rs.jpg"
-  }
+  },
+  {
+    title: "ボルツマン分布",
+    desc:  "粒子が準位に散らばる様子から、分配関数・エントロピーを確かめる",
+    path:  ".boltzmann.html",
+    thumb: "boltzmann.jpg"
 ];
